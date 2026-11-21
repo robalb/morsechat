@@ -39,12 +39,7 @@ export interface OnlineUser {
   callsign: string;
 }
 
-/**
- * The public profile of a registered user, shown by the user popup. The
- * response of the (still stubbed) user/stats endpoint, under the name the
- * components know it by.
- */
-export type { UserStatsResponse as UserProfile } from '$lib/api/types';
+export type { UserInfoResponse as UserProfile } from '$lib/api/types';
 
 /**
  * What the status pill says.

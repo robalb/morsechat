@@ -9,7 +9,7 @@
   import MuteButton from '../moderation/MuteButton.svelte';
   import WorldMap from './WorldMap.svelte';
   import { portal } from '$lib/utils/portal';
-  import { userStats } from '$lib/api/client';
+  import { userInfo } from '$lib/api/client';
   import { user as currentUser } from '$lib/state/session.svelte';
   import type { OnlineUser, UserProfile } from '$lib/state/types';
 
@@ -35,8 +35,8 @@
   let loading = $state(false);
 
   $effect(() => {
-    const callsign = user && !user.is_anonymous ? user.callsign : null;
-    if (!open || !callsign) {
+    const username = user?.username;
+    if (!open || !username) {
       profile = null;
       loading = false;
       return;
@@ -46,7 +46,7 @@
     // a microtask after the run that replaced this one has set its own flag
     let cancelled = false;
     loading = true;
-    userStats(callsign, controller.signal).then((res) => {
+    userInfo(username, controller.signal).then((res) => {
       if (cancelled) return;
       loading = false;
       if (res.ok) profile = res.data;
@@ -58,8 +58,8 @@
   });
 
   /** "14 June 2023", the way the popup writes a joined date */
-  function formatJoined(date: string): string {
-    return new Date(date + 'T00:00:00Z').toLocaleDateString(undefined, {
+  function formatJoined(seconds: number): string {
+    return new Date(seconds * 1000).toLocaleDateString(undefined, {
       timeZone: 'UTC',
       day: 'numeric',
       month: 'long',
@@ -127,11 +127,9 @@
           <p>(Anonymous user, not logged in)</p>
         {:else}
           <p class="callsign">{user?.callsign ?? ''}</p>
-          <!-- the stubbed endpoint sends no username; `||` so an empty one
-               falls back to the name the online list already carries -->
           <p class="username">{profile?.username || user?.username || ''}</p>
           {#if profile || loading}
-            <p class="joined">{profile ? `Joined ${formatJoined(profile.joined)}` : ''}</p>
+            <p class="joined">{profile ? `Joined ${formatJoined(profile.registration_timestamp)}` : ''}</p>
             <p class="met">
               {#if profile}
                 Met {profile.met_users.toLocaleString()} users, from

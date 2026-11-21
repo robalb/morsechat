@@ -74,25 +74,13 @@ export interface OkResponse {
   ok: string;
 }
 
-export interface UserStatsResponse {
-  /** acts as the identifier of the user, as everywhere else */
-  callsign: string;
-  username: string;
-  /** ISO date, the day the account was created */
-  joined: string;
-  /** how many distinct users this one has shared a channel with */
-  met_users: number;
-  /** the countries those users came from, as ISO 3166-1 alpha-2 codes */
-  met_countries: string[];
-}
-
-/** user/info and user/me. That handler declares no json tags, so go
- * serializes the field names as they are written, capitalized. */
 export interface UserInfoResponse {
-  Username: string;
-  Callsign: string;
-  LastOnlineTimestamp: number;
-  RegistrationTimestamp: number;
+  username: string;
+  callsign: string;
+  last_online_timestamp: number;
+  registration_timestamp: number;
+  met_users: number;
+  met_countries: string[];
 }
 
 /* ------------------------------------------------------------------ *

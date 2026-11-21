@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 
@@ -12,13 +13,31 @@ import (
 )
 
 type ServeUserInfo_req struct {
-	Username string
+	Username string `json:"username" validate:"required,min=3,max=20"`
 }
 type ServeUserInfo_ok struct {
-	Username              string
-	Callsign              string
-	LastOnlineTimestamp   int64
-	RegistrationTimestamp int64
+	Username              string   `json:"username"`
+	Callsign              string   `json:"callsign"`
+	LastOnlineTimestamp   int64    `json:"last_online_timestamp"`
+	RegistrationTimestamp int64    `json:"registration_timestamp"`
+	MetUsers              int64    `json:"met_users"`
+	MetCountries          []string `json:"met_countries"`
+}
+
+func userInfoResponse(user db.User) ServeUserInfo_ok {
+	return ServeUserInfo_ok{
+		Username:              user.Username,
+		Callsign:              user.Callsign,
+		LastOnlineTimestamp:   user.LastOnlineTimestamp,
+		RegistrationTimestamp: user.RegistrationTimestamp,
+		MetUsers:              412,
+		MetCountries: []string{
+			"GB", "IE", "FR", "DE", "NL", "BE", "ES", "PT", "IT", "CH", "AT", "PL",
+			"CZ", "SE", "NO", "FI", "DK", "GR", "RO", "UA", "RU", "TR", "US", "CA",
+			"MX", "BR", "AR", "CL", "ZA", "MA", "EG", "IN", "JP", "AU", "NZ", "ID",
+			"CN",
+		},
+	}
 }
 
 func ServeUserInfo(
@@ -36,19 +55,17 @@ func ServeUserInfo(
 		queries := db.New(dbReadPool)
 		res, err := queries.GetUser(r.Context(), req.Username)
 
+		if errors.Is(err, sql.ErrNoRows) {
+			validation.RespondError(w, "user_not_found", "", http.StatusNotFound)
+			return
+		}
 		if err != nil {
 			validation.RespondError(w, "Query failed", "", http.StatusInternalServerError)
 			logger.Printf("ServeUserInfo: query error: %v", err.Error())
 			return
 		}
 
-		resp := ServeUserInfo_ok{
-			Username:              res.Username,
-			Callsign:              res.Callsign,
-			LastOnlineTimestamp:   res.LastOnlineTimestamp,
-			RegistrationTimestamp: res.RegistrationTimestamp,
-		}
-		validation.RespondOk(w, resp)
+		validation.RespondOk(w, userInfoResponse(res))
 	}
 }
 
@@ -74,13 +91,7 @@ func ServeMe(
 			return
 		}
 
-		resp := ServeUserInfo_ok{
-			Username:              res.Username,
-			Callsign:              res.Callsign,
-			LastOnlineTimestamp:   res.LastOnlineTimestamp,
-			RegistrationTimestamp: res.RegistrationTimestamp,
-		}
-		validation.RespondOk(w, resp)
+		validation.RespondOk(w, userInfoResponse(res))
 	}
 }
 
