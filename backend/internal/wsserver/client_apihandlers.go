@@ -300,9 +300,9 @@ func handleMorseCommand(
 		return
 	}
 
-	isBadLanguage := morse.ContainsBadLanguage(messageText)
+	isBadLanguage, reason := morse.ContainsBadLanguage(messageText)
 	if isBadLanguage {
-		logger.Printf("HandleMorseCommand: (%s) bad language: %v\n", client.deviceInfo.Id, messageText)
+		logger.Printf("HandleMorseCommand: (%s) bad language: %s in: %v\n", client.deviceInfo.Id, reason, messageText)
 	}
 	if isBadLanguage || client.deviceInfo.IsBad || client.shadowMuted {
 		client.hub.broadcastChannelCluster(

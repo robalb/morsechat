@@ -43,7 +43,7 @@ type ModerationUserResponse struct {
 	ID          int64  `json:"id"`
 	Username    string `json:"username"`
 	Callsign    string `json:"callsign"`
-	Country     any    `json:"country"`
+	Country     string `json:"country"`
 	IsVerified  bool   `json:"is_verified"`
 	IsModerator bool   `json:"is_moderator"`
 }
@@ -61,8 +61,8 @@ type ModerationBanActionResponse struct {
 	BaduserID         int64  `json:"baduser_id"`
 	BaduserUsername   string `json:"baduser_username"`
 	BaduserSession    string `json:"baduser_session"`
-	ModeratorNotes    any    `json:"moderator_notes"`
-	Reason            any    `json:"reason"`
+	ModeratorNotes    string `json:"moderator_notes"`
+	Reason            string `json:"reason"`
 	IsBanRevert       bool   `json:"is_ban_revert"`
 }
 
@@ -75,7 +75,7 @@ type ModerationReportActionResponse struct {
 	BaduserID            int64  `json:"baduser_id"`
 	BaduserUsername      string `json:"baduser_username"`
 	BaduserSession       string `json:"baduser_session"`
-	Reason               any    `json:"reason"`
+	Reason               string `json:"reason"`
 	BadmessageTranscript string `json:"badmessage_transcript"`
 	BadmessageTimestamp  int64  `json:"badmessage_timestamp"`
 }

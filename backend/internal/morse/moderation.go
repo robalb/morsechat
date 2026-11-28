@@ -76,13 +76,13 @@ func truncate(input string, length int) string {
 }
 
 // return true if the input string contains spam or inappropirate language
-func ContainsBadLanguage(input string) bool {
+func ContainsBadLanguage(input string) (bool, string) {
 	if len(input) < 3 {
-		return false
+		return false, ""
 	}
 	//we handle the "att" problem before normalization
 	if attPattern.MatchString(input) {
-		return true
+		return true, "att"
 	}
 
 	// Replacement regex to normalize the input
@@ -92,7 +92,7 @@ func ContainsBadLanguage(input string) bool {
 
 	// remove false positives
 	for _, goodWord := range falsePositiveWordsList {
-		normalized := normalize(goodWord)
+		normalized := truncate(normalize(goodWord), 2)
 		input = strings.ReplaceAll(input, normalized, " ")
 	}
 
@@ -100,8 +100,8 @@ func ContainsBadLanguage(input string) bool {
 	for _, badWord := range badList {
 		normalized := truncate(normalize(badWord), 2)
 		if len(normalized) > 1 && strings.Contains(input, normalized) {
-			return true
+			return true, badWord
 		}
 	}
-	return false
+	return false, ""
 }

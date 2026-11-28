@@ -114,7 +114,7 @@ export interface ModerationUser {
   id: number;
   username: string;
   callsign: string;
-  country: string | null;
+  country: string;
   is_verified: boolean;
   is_moderator: boolean;
 }
@@ -135,8 +135,8 @@ export interface ModerationBanAction {
   baduser_id: number;
   baduser_username: string;
   baduser_session: string;
-  moderator_notes: string | null;
-  reason: string | null;
+  moderator_notes: string;
+  reason: string;
   is_ban_revert: boolean;
 }
 
@@ -152,7 +152,7 @@ export interface ModerationReportAction {
   baduser_id: number;
   baduser_username: string;
   baduser_session: string;
-  reason: string | null;
+  reason: string;
   badmessage_transcript: string;
   /** unix seconds, when the reported message was sent */
   badmessage_timestamp: number;

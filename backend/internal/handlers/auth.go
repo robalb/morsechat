@@ -176,18 +176,14 @@ func ServeSessInit(
 					device.SetBanned()
 				}
 
-				responseCountry = res.Country.(string)
-				//parse json field
-				var userSettings Settings
-				userSettingsStr, ok := res.Settings.(string)
-				if !ok {
-					logger.Printf("ServeSessInit: json settings type assert faied: %v", ok)
-				} else if len(userSettingsStr) < 2 {
-					//There are not saved settings
-				} else if err := json.Unmarshal([]byte(userSettingsStr), &userSettings); err != nil {
-					logger.Printf("ServeSessInit: json settings unmarshall faied: %v", err.Error())
-				} else {
-					responseSettings = &userSettings
+				responseCountry = res.Country
+				if res.Settings != "" {
+					var userSettings Settings
+					if err := json.Unmarshal([]byte(res.Settings), &userSettings); err != nil {
+						logger.Printf("ServeSessInit: json settings unmarshal failed: %v", err.Error())
+					} else {
+						responseSettings = &userSettings
+					}
 				}
 			}
 
@@ -343,23 +339,16 @@ func ServeLogin(
 			return
 		}
 
-		responseCountry, ok := res.Country.(string)
-		if !ok {
-			logger.Printf("ServeLogin: country type assert failed")
-			responseCountry = ""
-		}
+		responseCountry := res.Country
 
-		var userSettings Settings
-		var responseSettings *Settings = nil
-		userSettingsStr, ok := res.Settings.(string)
-		if !ok {
-			logger.Printf("ServeLogin: json settings type assert faied: %v", ok)
-		} else if len(userSettingsStr) < 2 {
-			//There are not saved settings
-		} else if err := json.Unmarshal([]byte(userSettingsStr), &userSettings); err != nil {
-			logger.Printf("ServeLogin: json settings unmarshall faied: %v", err.Error())
-		} else {
-			responseSettings = &userSettings
+		var responseSettings *Settings
+		if res.Settings != "" {
+			var userSettings Settings
+			if err := json.Unmarshal([]byte(res.Settings), &userSettings); err != nil {
+				logger.Printf("ServeLogin: json settings unmarshal failed: %v", err.Error())
+			} else {
+				responseSettings = &userSettings
+			}
 		}
 
 		jwtData := auth.JwtData{

@@ -5,12 +5,12 @@
 -- all join and foreign key references are based on the row ID,
 -- which is a first class citizen in SQLITE, almost twice as fast
 -- as a regular index lookup.
--- 
--- when storing an user.id as foreign key, it's convention to also 
+--
+-- when storing an user.id as foreign key, it's convention to also
 -- store the user.username, to add a human readable information and
 -- avoid extra lookups. The username will not be used as foreign key
 -- This convention is also used in application-level data structures.
--- 
+--
 -- A Session, or DeviceId, is a string that uniquely
 -- identifies a browsing session on our website.
 -- a session is tied to a speicific timeline, and
@@ -24,14 +24,14 @@ CREATE TABLE IF NOT EXISTS users (
   username               TEXT NOT NULL,
   password               TEXT NOT NULL,
   callsign               TEXT NOT NULL,
-  country                TEXT NOT NULL DEFAULT "US", -- ISO 3166-1 alpha-2 format
-  settings               TEXT NOT NULL DEFAULT "",   -- JSON
+  country                TEXT NOT NULL DEFAULT 'US', -- ISO 3166-1 alpha-2 format
+  settings               TEXT NOT NULL DEFAULT '',   -- JSON
   is_banned              INTEGER NOT NULL DEFAULT 0, -- BOOLEAN
   is_verified            INTEGER NOT NULL DEFAULT 0, -- BOOLEAN
   is_moderator           INTEGER NOT NULL DEFAULT 0, -- BOOLEAN
-  registration_session   TEXT NOT NULL,    -- UUIDv4
+  registration_session   TEXT NOT NULL,              -- UUIDv4
   registration_timestamp INTEGER NOT NULL DEFAULT (unixepoch()),
-  last_online_timestamp  INTEGER NOT NULL DEFAULT (unixepoch())
+  last_online_timestamp  INTEGER NOT NULL DEFAULT (unixepoch())  -- deprecated. TODO: remove
 ) STRICT;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username
   ON users (username);
@@ -39,6 +39,18 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_users_callsign
   ON users (callsign);
 CREATE INDEX IF NOT EXISTS idx_users_registration_session
   ON users (registration_session);
+
+
+CREATE TABLE IF NOT EXISTS user_stats (
+  id                     INTEGER PRIMARY KEY,
+  user_id                INTEGER REFERENCES users(id),
+  met_users              INTEGER NOT NULL DEFAULT 0,
+  met_users_sketch		 BLOB NOT NULL,              -- HyperLogLog Bytes
+  met_countries_list     TEXT NOT NULL DEFAULT '[]', -- JSON
+  last_online_timestamp  INTEGER NOT NULL DEFAULT (unixepoch())
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_user_stats_user_id
+  ON user_stats (user_id);
 
 
 -- we keep track of anon_users only when we ban them,
@@ -62,7 +74,7 @@ CREATE TABLE IF NOT EXISTS report_action(
   baduser_id             INTEGER REFERENCES users(id),
   baduser_username       TEXT NOT NULL,
   baduser_session        TEXT NOT NULL,
-  reason                 TEXT NOT NULL DEFAULT "",
+  reason                 TEXT NOT NULL DEFAULT '',
   badmessage_transcript  TEXT NOT NULL,
   badmessage_timestamp   INTEGER NOT NULL DEFAULT (unixepoch())
 ) STRICT;
@@ -92,8 +104,8 @@ CREATE TABLE IF NOT EXISTS ban_action(
   baduser_id          INTEGER REFERENCES USERS(id),
   baduser_username    TEXT NOT NULL,
   baduser_session     TEXT NOT NULL,
-  moderator_notes     TEXT NOT NULL DEFAULT "",
-  reason              TEXT NOT NULL DEFAULT "",
+  moderator_notes     TEXT NOT NULL DEFAULT '',
+  reason              TEXT NOT NULL DEFAULT '',
   is_ban_revert       INTEGER NOT NULL DEFAULT 0
 ) STRICT;
 -- lookup by ID is unlikey to happen; most ban_action lookups will happen during

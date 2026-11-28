@@ -156,7 +156,7 @@
         {#each data.users as bannedUser (bannedUser.id)}
           <Row>
             <Cell>{bannedUser.callsign}</Cell>
-            <Cell>{bannedUser.country ?? '-'}</Cell>
+            <Cell>{bannedUser.country}</Cell>
             <Cell>{bannedUser.is_verified ? 'YES' : 'no'}</Cell>
             <TableCellCopy text={bannedUser.username} />
             <Cell>-</Cell>

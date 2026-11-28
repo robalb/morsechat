@@ -34,6 +34,31 @@ WHERE username = ?;
 SELECT callsign FROM users
 WHERE callsign = ? LIMIT 1;
 
+/* name: GetStatsFromId :one */
+SELECT * FROM user_stats
+WHERE user_id = ? LIMIT 1;
+
+/* name: GetSimpleStatsFromId :one */
+SELECT met_users, met_countries_list FROM user_stats
+WHERE user_id = ? LIMIT 1;
+
+/* name: UserStatsUpdate :execresult */
+INSERT INTO user_stats (
+		user_id,
+		met_users,
+		met_users_sketch,
+		met_countries_list,
+		last_online_timestamp
+) VALUES (
+	?, ?, ?, ?, ?
+)
+ON CONFLICT(user_id) DO UPDATE SET
+    met_users             = excluded.met_users,
+    met_users_sketch      = excluded.met_users_sketch,
+    met_countries_list    = excluded.met_countries_list,
+    last_online_timestamp = excluded.last_online_timestamp;
+
+
 /* name: CreateReport :execresult */
 INSERT INTO report_action (
   reporter_user_id,
