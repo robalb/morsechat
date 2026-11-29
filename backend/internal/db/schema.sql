@@ -43,7 +43,7 @@ CREATE INDEX IF NOT EXISTS idx_users_registration_session
 
 CREATE TABLE IF NOT EXISTS user_stats (
   id                     INTEGER PRIMARY KEY,
-  user_id                INTEGER REFERENCES users(id),
+  user_id                INTEGER NOT NULL REFERENCES users(id),
   met_users              INTEGER NOT NULL DEFAULT 0,
   met_users_sketch		 BLOB NOT NULL,              -- HyperLogLog Bytes
   met_countries_list     TEXT NOT NULL DEFAULT '[]', -- JSON

@@ -374,19 +374,20 @@ func (q *Queries) GetLastReports(ctx context.Context, arg GetLastReportsParams) 
 }
 
 const getSimpleStatsFromId = `-- name: GetSimpleStatsFromId :one
-SELECT met_users, met_countries_list FROM user_stats
+SELECT met_users, met_countries_list, last_online_timestamp FROM user_stats
 WHERE user_id = ? LIMIT 1
 `
 
 type GetSimpleStatsFromIdRow struct {
-	MetUsers         int64
-	MetCountriesList string
+	MetUsers            int64
+	MetCountriesList    string
+	LastOnlineTimestamp int64
 }
 
-func (q *Queries) GetSimpleStatsFromId(ctx context.Context, userID sql.NullInt64) (GetSimpleStatsFromIdRow, error) {
+func (q *Queries) GetSimpleStatsFromId(ctx context.Context, userID int64) (GetSimpleStatsFromIdRow, error) {
 	row := q.db.QueryRowContext(ctx, getSimpleStatsFromId, userID)
 	var i GetSimpleStatsFromIdRow
-	err := row.Scan(&i.MetUsers, &i.MetCountriesList)
+	err := row.Scan(&i.MetUsers, &i.MetCountriesList, &i.LastOnlineTimestamp)
 	return i, err
 }
 
@@ -395,7 +396,7 @@ SELECT id, user_id, met_users, met_users_sketch, met_countries_list, last_online
 WHERE user_id = ? LIMIT 1
 `
 
-func (q *Queries) GetStatsFromId(ctx context.Context, userID sql.NullInt64) (UserStat, error) {
+func (q *Queries) GetStatsFromId(ctx context.Context, userID int64) (UserStat, error) {
 	row := q.db.QueryRowContext(ctx, getStatsFromId, userID)
 	var i UserStat
 	err := row.Scan(
@@ -603,7 +604,7 @@ ON CONFLICT(user_id) DO UPDATE SET
 `
 
 type UserStatsUpdateParams struct {
-	UserID              sql.NullInt64
+	UserID              int64
 	MetUsers            int64
 	MetUsersSketch      []byte
 	MetCountriesList    string

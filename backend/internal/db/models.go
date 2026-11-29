@@ -72,7 +72,7 @@ type User struct {
 
 type UserStat struct {
 	ID                  int64
-	UserID              sql.NullInt64
+	UserID              int64
 	MetUsers            int64
 	MetUsersSketch      []byte
 	MetCountriesList    string

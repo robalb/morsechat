@@ -39,7 +39,7 @@ SELECT * FROM user_stats
 WHERE user_id = ? LIMIT 1;
 
 /* name: GetSimpleStatsFromId :one */
-SELECT met_users, met_countries_list FROM user_stats
+SELECT met_users, met_countries_list, last_online_timestamp FROM user_stats
 WHERE user_id = ? LIMIT 1;
 
 /* name: UserStatsUpdate :execresult */

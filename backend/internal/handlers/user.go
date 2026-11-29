@@ -24,21 +24,9 @@ type ServeUserInfo_ok struct {
 	MetCountries          []string `json:"met_countries"`
 }
 
-func userInfoResponse(user db.User) ServeUserInfo_ok {
-	return ServeUserInfo_ok{
-		Username:              user.Username,
-		Callsign:              user.Callsign,
-		LastOnlineTimestamp:   user.LastOnlineTimestamp,
-		RegistrationTimestamp: user.RegistrationTimestamp,
-		MetUsers:              412,
-		MetCountries: []string{
-			"GB", "IE", "FR", "DE", "NL", "BE", "ES", "PT", "IT", "CH", "AT", "PL",
-			"CZ", "SE", "NO", "FI", "DK", "GR", "RO", "UA", "RU", "TR", "US", "CA",
-			"MX", "BR", "AR", "CL", "ZA", "MA", "EG", "IN", "JP", "AU", "NZ", "ID",
-			"CN",
-		},
-	}
-}
+// func userInfoResponse(user db.User) ServeUserInfo_ok {
+//
+// }
 
 func ServeUserInfo(
 	logger *log.Logger,
@@ -53,7 +41,7 @@ func ServeUserInfo(
 		}
 
 		queries := db.New(dbReadPool)
-		res, err := queries.GetUser(r.Context(), req.Username)
+		user, err := queries.GetUser(r.Context(), req.Username)
 
 		if errors.Is(err, sql.ErrNoRows) {
 			validation.RespondError(w, "user_not_found", "", http.StatusNotFound)
@@ -65,7 +53,37 @@ func ServeUserInfo(
 			return
 		}
 
-		validation.RespondOk(w, userInfoResponse(res))
+		stats, err := queries.GetSimpleStatsFromId(r.Context(), user.ID)
+
+		if errors.Is(err, sql.ErrNoRows) {
+			// if the user has no stats yet, we can use an empty dummy
+			stats = db.GetSimpleStatsFromIdRow{}
+			stats.LastOnlineTimestamp = user.RegistrationTimestamp
+			stats.MetCountriesList = "[]"
+		} else if err != nil {
+			validation.RespondError(w, "Query failed", "", http.StatusInternalServerError)
+			logger.Printf("ServeUserInfo: stats query error: %v", err.Error())
+			return
+		}
+
+		var metCountries []string
+		err = json.Unmarshal([]byte(stats.MetCountriesList), &metCountries)
+		if err != nil {
+			validation.RespondError(w, "Internal error", "", http.StatusInternalServerError)
+			logger.Printf("ServeUserInfo: failed metCountriesList unmarshal: %v", err.Error())
+			return
+		}
+
+		res := ServeUserInfo_ok{
+			Username:              user.Username,
+			Callsign:              user.Callsign,
+			RegistrationTimestamp: user.RegistrationTimestamp,
+			LastOnlineTimestamp:   stats.LastOnlineTimestamp,
+			MetUsers:              stats.MetUsers,
+			MetCountries:          metCountries,
+		}
+
+		validation.RespondOk(w, res)
 	}
 }
 
@@ -74,24 +92,7 @@ func ServeMe(
 	dbReadPool *sql.DB,
 ) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-
-		jwtData, err := auth.GetJwtData(r.Context())
-		if err != nil {
-			validation.RespondError(w, "session error", "", http.StatusInternalServerError)
-			logger.Printf("ServeRegister: jwt data error: %v", err.Error())
-			return
-		}
-
-		queries := db.New(dbReadPool)
-		res, err := queries.GetUserFromId(r.Context(), jwtData.UserId)
-
-		if err != nil {
-			validation.RespondError(w, "Query failed", "", http.StatusInternalServerError)
-			logger.Printf("ServeMe: query error: %v", err.Error())
-			return
-		}
-
-		validation.RespondOk(w, userInfoResponse(res))
+		validation.RespondError(w, "Endpoint Not Implemented", "", http.StatusNotImplemented)
 	}
 }
 
