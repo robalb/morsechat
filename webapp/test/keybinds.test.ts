@@ -49,6 +49,11 @@ describe('the key names', () => {
     assert.equal(eventKey(press('c')), 'c');
     assert.equal(eventKey(press('C')), 'c');
   });
+
+  test('the two ctrl keys are told apart by side', () => {
+    assert.equal(eventKey(press('Control', { code: 'ControlLeft' })), 'lctrl');
+    assert.equal(eventKey(press('Control', { code: 'ControlRight' })), 'rctrl');
+  });
 });
 
 describe('matching', () => {
@@ -77,6 +82,21 @@ describe('matching', () => {
     assert.equal(iambic(press('w')), 'transmit');
     assert.equal(straight(press('p')), 'cancel');
     assert.equal(iambic(press('p')), 'cancel');
+  });
+});
+
+describe('ctrl paddles', () => {
+  const CTRL: Keybinds = { ...BINDS, yambic_left: ['lctrl'], yambic_right: ['rctrl'] };
+  const ctrl = (code: string) => matchAction(press('Control', { code }), CTRL, 'yambic');
+
+  test('left and right ctrl key the left and right paddles', () => {
+    assert.equal(ctrl('ControlLeft'), 'left');
+    assert.equal(ctrl('ControlRight'), 'right');
+  });
+
+  test('and the letters no longer do', () => {
+    assert.equal(matchAction(press('z'), CTRL, 'yambic'), null);
+    assert.equal(matchAction(press('x'), CTRL, 'yambic'), null);
   });
 });
 

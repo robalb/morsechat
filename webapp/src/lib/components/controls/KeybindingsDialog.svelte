@@ -188,7 +188,7 @@
             {#each options as { key, taken: isTaken } (key)}
               <button
                 role="option"
-                class:wide={key === 'space'}
+                class:wide={key.length > 1}
                 aria-selected="false"
                 aria-label={isTaken ? `${key}, already in use` : key}
                 aria-disabled={isTaken}
@@ -295,7 +295,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr));
     gap: 0.25rem;
-    max-height: 9rem;
+    max-height: 12rem;
     overflow-y: auto;
     margin: 0.5rem 0 0 0;
     padding: 0.5rem;
@@ -308,8 +308,9 @@
     background: none;
     cursor: pointer;
   }
-  /* space is the one key here whose name does not fit a cell of the grid, so it
-   * takes two — enough for the word, and it stays in line with the letters. */
+  /* space, lctrl and rctrl are the keys here whose names do not fit a cell of
+   * the grid, so they take two — enough for the word, and they stay in line
+   * with the letters. */
   .picker button.wide {
     grid-column: span 2;
   }
