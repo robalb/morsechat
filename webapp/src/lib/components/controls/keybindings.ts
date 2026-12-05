@@ -6,6 +6,8 @@ export interface Binding {
 export const KEYBOARD_KEYS = [
   ...'abcdefghijklmnopqrstuvwxyz'.split(''),
   'space',
+  'lctrl',
+  'rctrl',
 ];
 
 /** The whole keyboard, with the keys already bound — to this action or to

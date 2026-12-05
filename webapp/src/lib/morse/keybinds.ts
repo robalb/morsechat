@@ -2,7 +2,13 @@ import type { KeyMode, Keybinds } from '$lib/api/types';
 
 export type KeyAction = 'straight' | 'left' | 'right' | 'transmit' | 'cancel';
 
+/** The two ctrl keys, told apart by side: USB paddle adapters made for other
+ * morse sites send left ctrl for one paddle and right ctrl for the other, and
+ * `key` is "Control" for both. The names fit the server's 5 characters. */
+const SIDED_KEYS: Record<string, string> = { ControlLeft: 'lctrl', ControlRight: 'rctrl' };
+
 export function eventKey(e: KeyboardEvent): string {
+  if (Object.hasOwn(SIDED_KEYS, e.code)) return SIDED_KEYS[e.code];
   return e.key === ' ' ? 'space' : e.key.toLowerCase();
 }
 

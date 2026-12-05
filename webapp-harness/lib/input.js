@@ -6,8 +6,11 @@ const NAMED_KEYS = ['Space', 'Enter', 'Tab', 'Shift', 'Control', 'Alt', 'Escape'
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
 const BUTTON_MASK = { left: 1, right: 2, middle: 4 };
 
+/** the app's names for the keys it tells apart by side */
+const SIDED_KEYS = { lctrl: 'ControlLeft', rctrl: 'ControlRight' };
+
 function keyName(binding) {
-  return NAMED_KEYS.find((name) => name.toLowerCase() === binding) ?? binding;
+  return SIDED_KEYS[binding] ?? NAMED_KEYS.find((name) => name.toLowerCase() === binding) ?? binding;
 }
 
 async function center(page, selector) {
