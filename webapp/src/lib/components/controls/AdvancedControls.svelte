@@ -17,6 +17,10 @@
     yambic:
       'You type with two paddles, one for dits and one for dahs. The speed at which the paddles' +
       'repeat can be set with the WPM (words per minute) slider',
+    yambic_b:
+      'Like iambic A, but a tap of the other paddle while the keyer is sending is remembered: ' +
+      'that element is sent next even if the paddle was already released, and releasing both ' +
+      'paddles during a squeeze sends one more alternating element.',
   };
 
   let modeDescription = $derived(modeDescriptions[user.settings.key_mode]);
@@ -40,6 +44,10 @@
     <FormField>
       <Radio bind:group={user.settings.key_mode} value="yambic" />
       {#snippet label()}iambic A{/snippet}
+    </FormField>
+    <FormField>
+      <Radio bind:group={user.settings.key_mode} value="yambic_b" />
+      {#snippet label()}iambic B{/snippet}
     </FormField>
   </div>
 

@@ -18,6 +18,11 @@ function bound(keys: string[] | undefined, key: string): boolean {
   return !!keys?.some((k) => k.toLowerCase() === key);
 }
 
+/** both iambic modes key with the paddles; they differ only in the keyer */
+export function isIambic(mode: KeyMode): boolean {
+  return mode === 'yambic' || mode === 'yambic_b';
+}
+
 export function matchAction(e: KeyboardEvent, keybinds: Keybinds, mode: KeyMode): KeyAction | null {
   if (!e.isTrusted || e.repeat || isEditable(e.target)) return null;
 
@@ -25,7 +30,7 @@ export function matchAction(e: KeyboardEvent, keybinds: Keybinds, mode: KeyMode)
   if (bound(keybinds.cancel_message, key)) return 'cancel';
   if (bound(keybinds.transmit, key)) return 'transmit';
 
-  if (mode === 'yambic') {
+  if (isIambic(mode)) {
     if (bound(keybinds.yambic_left, key)) return 'left';
     if (bound(keybinds.yambic_right, key)) return 'right';
     return null;

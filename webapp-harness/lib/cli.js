@@ -66,9 +66,17 @@ export function expectedFor(msg, readable) {
   return readable ? msg.expectedText : msg.expectedMorse;
 }
 
+/** the harness's --mode names for the app's key modes */
+const KEY_MODES = { straight: 'straight', iambic: 'yambic', 'iambic-b': 'yambic_b' };
+
+/** iambic and iambic-b key with the paddles */
+export function isIambic(mode) {
+  return mode === 'iambic' || mode === 'iambic-b';
+}
+
 export function appSettings(values, mode) {
   const settings = {
-    key_mode: mode === 'iambic' ? 'yambic' : 'straight',
+    key_mode: KEY_MODES[mode] ?? 'straight',
     wpm: Number(values.wpm),
     dialect: values.dialect,
     show_readable: values.view !== 'morse',
@@ -79,7 +87,7 @@ export function appSettings(values, mode) {
 
 export function message(values, mode, table) {
   if (values.timings) {
-    if (mode === 'iambic') throw new Error('--timings is a straight key buffer, it cannot be keyed with paddles');
+    if (isIambic(mode)) throw new Error('--timings is a straight key buffer, it cannot be keyed with paddles');
     const timings = values.timings.split(',').map(Number);
     return { words: null, planned: timings, plan: straightPlan(timings), expectedText: values.expect, expectedMorse: undefined };
   }
@@ -92,8 +100,8 @@ export function message(values, mode, table) {
     values.expect ?? words.map((word) => word.map((code) => table[code] ?? ` ${code} `).join('')).join(' ');
   const expectedMorse = words.flat().join(' ');
 
-  if (mode === 'iambic') {
-    const letters = iambicLetters(words, hand(values), values.squeeze);
+  if (isIambic(mode)) {
+    const letters = iambicLetters(words, hand(values), values.squeeze, mode === 'iambic-b');
     return { words, planned: null, letters, expectedText, expectedMorse };
   }
   const planned = straightTimings(words, hand(values));

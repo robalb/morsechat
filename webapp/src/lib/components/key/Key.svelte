@@ -2,6 +2,7 @@
   import IconButton from '@smui/icon-button';
   import type { Snippet } from 'svelte';
 
+  import { isIambic } from '$lib/morse/keybinds';
   import { keyer } from '$lib/morse/keyer.svelte';
   import { user } from '$lib/state/session.svelte';
 
@@ -15,7 +16,7 @@
     sheetBtHandler?: () => void;
   } = $props();
 
-  let yambic = $derived(user.settings.key_mode === 'yambic');
+  let yambic = $derived(isIambic(user.settings.key_mode));
   let leftLabel = $derived(user.settings.left_is_dot ? 'dit' : 'dah');
   let rightLabel = $derived(user.settings.left_is_dot ? 'dah' : 'dit');
 

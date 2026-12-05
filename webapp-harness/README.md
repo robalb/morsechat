@@ -30,8 +30,8 @@ and `--url http://localhost:3000` are the alternative when 5173 is taken.
 ```sh
 node type.js                                     # "hello world", keyboard, straight key
 node type.js --text "cq de k1abc" --input touch
-node type.js --input all --mode all              # every input × straight and iambic
-node type.js --mode iambic --squeeze --input keyboard,touch
+node type.js --input all --mode all              # every input × straight, iambic and iambic-b
+node type.js --mode iambic,iambic-b --squeeze --input keyboard,touch
 node type.js --view morse                        # the preview showing dots and dashes
 node type.js --dialect russian --text "привет"
 node type.js --morse "...---..." --dialect temp_prosign
@@ -56,6 +56,7 @@ All of them are trusted events, so they pass the app's `isTrusted` check.
 | --- | --- |
 | `straight` | the harness. The message becomes a list of press and gap durations (`--wpm`, `--slop`, `--wobble`, `--gap`, `--letter-gap`, `--word-gap`), played on an absolute clock. |
 | `iambic` | the app's keyer. The harness holds paddles and follows the keyer: it waits for each element to show up in the preview before switching paddles, and measures letter gaps from the keyer's last element. `--squeeze` holds both paddles across dit/dah alternations. A mouse or pen cannot squeeze. |
+| `iambic-b` | the same, with the keyer in iambic B, which remembers a paddle pressed while the other element is sent. A squeeze therefore lets go one element earlier: both paddles are held only while the next element alternates again. |
 
 `--slop` (default 0.1) keys everything 10% slower than textbook. Without it, a
 dash and a letter gap land exactly on the app's decision thresholds (see below).

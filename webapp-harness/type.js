@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { analyzeTiming, analyzeTrack, describeTiming, describeTrack, timeline } from './lib/analyze.js';
 import { collect, dialectTable, launch, openApp, recordPreview, sleep } from './lib/app.js';
-import { appSettings, expectedFor, list, message, MESSAGE_OPTIONS, parse, save, source } from './lib/cli.js';
+import { appSettings, expectedFor, isIambic, list, message, MESSAGE_OPTIONS, parse, save, source } from './lib/cli.js';
 import { INPUTS, openDevice, perform, performIambic } from './lib/input.js';
 import { dotLength, intendedDecisions, wordsToMorse } from './lib/morse.js';
 
@@ -17,8 +17,8 @@ what to key (one of):
 
 how to key it:
   --input LIST       keyboard,mouse,pen,touch or all      (default keyboard)
-  --mode LIST        straight,iambic or all                (default straight)
-  --squeeze          iambic: hold both paddles across dit/dah alternations
+  --mode LIST        straight,iambic,iambic-b or all       (default straight)
+  --squeeze          iambic, iambic-b: hold both paddles across dit/dah alternations
   --button NAME      mouse/pen button: left, right, middle (default left)
   --wpm N            the app's speed and the operator's   (default 12)
   --slop F           every duration keyed F slower         (default 0.1)
@@ -79,7 +79,7 @@ async function run(browser, input, mode) {
     const buffer = [...preview].reverse().find((render) => render.buffer.length)?.buffer;
     const intended = msg.words ? intendedDecisions(msg.words) : null;
     const timing = analyzeTiming(buffer, dot, msg.planned, intended);
-    const squeeze = mode === 'iambic' && values.squeeze;
+    const squeeze = isIambic(mode) && values.squeeze;
     const label = `${input}-${mode}${squeeze ? '-squeeze' : ''}`;
     const keyed = msg.words ? wordsToMorse(msg.words) : msg.planned.join(',');
 
@@ -121,10 +121,10 @@ async function run(browser, input, mode) {
 const browser = await launch(values);
 let failures = 0;
 try {
-  for (const mode of list(values.mode, ['straight', 'iambic'])) {
+  for (const mode of list(values.mode, ['straight', 'iambic', 'iambic-b'])) {
     for (const input of list(values.input, INPUTS)) {
-      if (mode === 'iambic' && values.squeeze && (input === 'mouse' || input === 'pen')) {
-        console.log(`${input} / iambic + squeeze — skipped: one pointer cannot hold both paddles\n`);
+      if (isIambic(mode) && values.squeeze && (input === 'mouse' || input === 'pen')) {
+        console.log(`${input} / ${mode} + squeeze — skipped: one pointer cannot hold both paddles\n`);
         continue;
       }
       if (!(await run(browser, input, mode))) failures++;
