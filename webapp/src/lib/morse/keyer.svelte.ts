@@ -3,7 +3,7 @@ import { user } from '$lib/state/session.svelte';
 import getDialect from '$lib/utils/dialects';
 
 import { dotLength, render } from './decode';
-import { matchAction } from './keybinds';
+import { isIambic, matchAction } from './keybinds';
 
 const TYPING_GUARD = 3;
 const MAX_PRESS = 1500;
@@ -22,6 +22,13 @@ class Keyer {
   #lastTime = 0;
   #paddles: Record<Paddle, boolean> = { dot: false, dash: false };
   #lastElement: Paddle | null = null;
+  /** Iambic B paddle memory. A press of the other paddle while an element is
+   * sent, from the start of its tone to the end of the space after it, is
+   * remembered, and that element is sent next even if the paddle has been
+   * released by then. */
+  #memory: Record<Paddle, boolean> = { dot: false, dash: false };
+  /** the element being sent, tone and space, or null when the keyer is idle */
+  #sending: Paddle | null = null;
   #iambicTimer: Timer;
   #letterTimer: Timer;
   #releaseTimer: Timer;
@@ -41,16 +48,20 @@ class Keyer {
   empty = $derived(this.buffer.length === 0);
 
   press(isLeft = true) {
-    if (user.settings.key_mode !== 'yambic') {
+    if (!isIambic(user.settings.key_mode)) {
       this.#down();
       return;
     }
-    this.#paddles[this.#paddle(isLeft)] = true;
+    const paddle = this.#paddle(isLeft);
+    this.#paddles[paddle] = true;
+    if (user.settings.key_mode === 'yambic_b' && this.#sending && this.#sending !== paddle) {
+      this.#memory[paddle] = true;
+    }
     if (this.#iambicTimer === undefined) this.#iambic();
   }
 
   release(isLeft = true) {
-    if (user.settings.key_mode !== 'yambic') {
+    if (!isIambic(user.settings.key_mode)) {
       this.#up();
       return;
     }
@@ -59,6 +70,8 @@ class Keyer {
 
   releaseAll() {
     this.#paddles = { dot: false, dash: false };
+    this.#memory = { dot: false, dash: false };
+    this.#sending = null;
     this.#lastElement = null;
     clearTimeout(this.#iambicTimer);
     this.#iambicTimer = undefined;
@@ -70,7 +83,9 @@ class Keyer {
   }
 
   #nextElement(): Paddle | null {
-    const { dot, dash } = this.#paddles;
+    // a remembered paddle counts the same as a held one (iambic B only)
+    const dot = this.#paddles.dot || this.#memory.dot;
+    const dash = this.#paddles.dash || this.#memory.dash;
     if (dot && dash) return this.#lastElement === 'dot' ? 'dash' : 'dot';
     if (dot) return 'dot';
     if (dash) return 'dash';
@@ -80,10 +95,17 @@ class Keyer {
   #iambic() {
     const element = this.#nextElement();
     this.#lastElement = element;
+    this.#sending = element;
     if (!element) {
       this.#iambicTimer = undefined;
       return;
     }
+    this.#memory[element] = false;
+    // iambic B: a paddle that is already held when the other element starts
+    // counts as pressed during it. This is what sends one more alternating
+    // element when both paddles are released during a squeeze.
+    const other: Paddle = element === 'dot' ? 'dash' : 'dot';
+    if (user.settings.key_mode === 'yambic_b' && this.#paddles[other]) this.#memory[other] = true;
     const dot = dotLength(user.settings.wpm);
     this.#down();
     this.#iambicTimer = setTimeout(

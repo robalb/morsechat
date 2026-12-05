@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import type { Keybinds } from '$lib/api/types';
-import { eventKey, matchAction, isEditable } from '$lib/morse/keybinds';
+import { eventKey, matchAction, isEditable, isIambic } from '$lib/morse/keybinds';
 
 const BINDS: Keybinds = {
   straight: ['space', 'c'],
@@ -91,6 +91,16 @@ describe('the mode decides which keys key', () => {
     assert.equal(iambic(press('x')), 'right');
     assert.equal(iambic(press('c')), null);
     assert.equal(iambic(press(' ')), null);
+  });
+
+  test('iambic B keys with the same paddles as iambic A', () => {
+    const iambicB = (e: KeyboardEvent) => matchAction(e, BINDS, 'yambic_b');
+    assert.equal(iambicB(press('z')), 'left');
+    assert.equal(iambicB(press('x')), 'right');
+    assert.equal(iambicB(press('c')), null);
+    assert.equal(isIambic('yambic'), true);
+    assert.equal(isIambic('yambic_b'), true);
+    assert.equal(isIambic('straight'), false);
   });
 });
 

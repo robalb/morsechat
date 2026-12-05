@@ -37,7 +37,7 @@ export async function openDevice(page, kind, settings, { button = 'left' } = {})
 
   const targets = {
     left: await center(page, KEY_LEFT),
-    right: settings.key_mode === 'yambic' ? await center(page, KEY_RIGHT) : null,
+    right: settings.key_mode?.startsWith('yambic') ? await center(page, KEY_RIGHT) : null,
   };
 
   if (kind === 'touch') {

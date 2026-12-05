@@ -31,8 +31,9 @@ export interface Keybinds {
   cancel_message: string[];
 }
 
-/** Free-form on the wire (`min=1,max=20`); these are the values used. */
-export type KeyMode = 'straight' | 'yambic';
+/** Free-form on the wire (`min=1,max=20`); these are the values used.
+ * `yambic` is iambic A, `yambic_b` is iambic B. */
+export type KeyMode = 'straight' | 'yambic' | 'yambic_b';
 
 export interface Settings {
   /** 5-50 */

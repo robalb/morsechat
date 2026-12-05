@@ -46,7 +46,7 @@ export async function openApp(browser, { url, channel, touch = false, settings =
 
   await page.evaluate((values) => Object.assign(window.morsechat.user.settings, values), settings);
   await page.waitForSelector(KEY_LEFT);
-  if (settings.key_mode === 'yambic') await page.waitForSelector(KEY_RIGHT);
+  if (settings.key_mode?.startsWith('yambic')) await page.waitForSelector(KEY_RIGHT);
   await page.evaluate(() => document.activeElement?.blur());
   await page.bringToFront();
 

@@ -88,7 +88,7 @@ function normalizeKeybinds(stored: Partial<Keybinds> | undefined): Keybinds {
  * @returns the mode to use, straight for anything unknown
  */
 function normalizeKeyMode(stored: string | undefined): KeyMode {
-  return stored === 'yambic' ? 'yambic' : 'straight';
+  return stored === 'yambic' || stored === 'yambic_b' ? stored : 'straight';
 }
 
 function applyAuthResponse(res: AuthResponse) {

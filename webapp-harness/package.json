@@ -15,7 +15,7 @@
     "receive": "node receive.js",
     "analyze": "node analyze.js",
     "test": "node --test test/*.test.js",
-    "check": "node type.js --input all --mode all && node type.js --input keyboard,touch --mode iambic --squeeze && node type.js --view morse && node receive.js"
+    "check": "node type.js --input all --mode all && node type.js --input keyboard,touch --mode iambic,iambic-b --squeeze && node type.js --view morse && node receive.js"
   },
   "dependencies": {
     "puppeteer": "24.43.1"

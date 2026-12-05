@@ -96,16 +96,24 @@ export function straightPlan(timings) {
   return plan;
 }
 
-export function iambicLetters(words, hand, squeeze) {
+/**
+ * With `memory` (iambic B) a paddle held while the other element starts is
+ * remembered and sent after it, so a squeezing operator keeps both paddles down
+ * only while the next element alternates again, letting go one element earlier
+ * than in iambic A.
+ */
+export function iambicLetters(words, hand, squeeze, memory = false) {
   const dot = dotLength(hand.wpm);
   const length = operator(hand);
   return words.flatMap((word, w) =>
     word.map((code, l) => ({
       code,
       gap: w === 0 && l === 0 ? 0 : Math.max(length(l > 0 ? hand.letterGap : hand.wordGap), 2 * dot),
-      paddles: [...code].map((element, i) =>
-        squeeze && i > 0 && element !== code[i - 1] ? ['dot', 'dash'] : [element === '.' ? 'dot' : 'dash']
-      ),
+      paddles: [...code].map((element, i) => {
+        const alternates =
+          i > 0 && element !== code[i - 1] && (!memory || (i + 1 < code.length && code[i + 1] !== element));
+        return squeeze && alternates ? ['dot', 'dash'] : [element === '.' ? 'dot' : 'dash'];
+      }),
     }))
   );
 }
