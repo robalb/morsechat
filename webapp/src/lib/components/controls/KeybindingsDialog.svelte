@@ -295,7 +295,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(2rem, 1fr));
     gap: 0.25rem;
-    max-height: 9rem;
+    max-height: 12rem;
     overflow-y: auto;
     margin: 0.5rem 0 0 0;
     padding: 0.5rem;
