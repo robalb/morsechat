@@ -1,4 +1,4 @@
-# <img src="https://i.imgur.com/A8fVeyP.png" height="60"> Morsechat 
+# <img src="https://i.imgur.com/A8fVeyP.png" height="60"> Morsechat
 
 [![Website](https://img.shields.io/website?down_message=offline&up_message=up&url=https%3A%2F%2Fmorse.halb.it)](https://morse.halb.it)
 [![Online](https://img.shields.io/badge/dynamic/json?label=online%20users&query=%24.online_users&url=https%3A%2F%2Fmorse.halb.it%2Fapi%2Fv1%2Fpublic_stats)](https://morse.halb.it)
@@ -6,7 +6,7 @@
 ![license](https://img.shields.io/github/license/robalb/morsechat.svg)
 [![Grade](https://img.shields.io/mozilla-observatory/grade/morse.halb.it?publish)](https://observatory.mozilla.org/analyze/morse.halb.it)
 
-[![Discord](https://img.shields.io/discord/842882128555016212?label=Discord%20community)](https://discord.gg/JNwsmHuKwd)
+[![Discord](https://img.shields.io/discord/842882128555016212?label=Discord%20community)](https://discord.gg/XtK8GPyNq)
 
 An online morse code chat, allowing users from all over the world to practice and communicate in morse code without the need for expensive equipment. Live at [morse.halb.it](https://morse.halb.it/)
 
