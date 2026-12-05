@@ -107,14 +107,12 @@ class Keyer {
     const other: Paddle = element === 'dot' ? 'dash' : 'dot';
     if (user.settings.key_mode === 'yambic_b' && this.#paddles[other]) this.#memory[other] = true;
     const dot = dotLength(user.settings.wpm);
+    const length = element === 'dot' ? dot : 3 * dot;
     this.#down();
-    this.#iambicTimer = setTimeout(
-      () => {
-        this.#up();
-        this.#iambicTimer = setTimeout(() => this.#iambic(), dot);
-      },
-      element === 'dot' ? dot : 3 * dot
-    );
+    this.#iambicTimer = setTimeout(() => {
+      this.#up(length);
+      this.#iambicTimer = setTimeout(() => this.#iambic(), dot);
+    }, length);
   }
 
   #down() {
@@ -134,14 +132,23 @@ class Keyer {
     this.#releaseTimer = setTimeout(() => this.#up(), MAX_PRESS);
   }
 
-  #up() {
+  /**
+   * @param sent - the length of the element, when the keyer timed it. That is
+   * what gets recorded, not the time measured around the timer: in Chrome the
+   * two `Date.now()` calls sometimes come out 1 ms short of the timeout, and a
+   * dah exactly three dots long that is recorded 1 ms short reads as a dit,
+   * since presses split at three dots. The gap after it is measured from the
+   * end of the element as sent, so the timer's delay is not lost but lands in
+   * the gap.
+   */
+  #up(sent?: number) {
     if (!this.keyDown) return;
 
     const shouldAnnounce = this.buffer.length === TYPING_GUARD * 2;
     const now = Date.now();
     if (this.#lastTime > 0) {
-      this.buffer.push(now - this.#lastTime);
-      this.#lastTime = now;
+      this.buffer.push(sent ?? now - this.#lastTime);
+      this.#lastTime = sent === undefined ? now : this.#lastTime + sent;
     }
     this.keyDown = false;
 
