@@ -5,6 +5,7 @@
   import Button, { Label } from '@smui/button';
   import IconButton from '@smui/icon-button';
 
+  import Icon from '$lib/components/icon/Icon.svelte';
   import '../dialog/dialog.css';
   import './keybindings.css';
   import { portal } from '$lib/utils/portal';
@@ -148,9 +149,8 @@
   >
     <Title id="keybindings-title">
       <IconButton
-        class="material-icons"
         aria-label="close"
-        onclick={() => (open = false)}>close</IconButton
+        onclick={() => (open = false)}><Icon name="close" /></IconButton
       > Edit keybindings
     </Title>
     <Content>
@@ -160,9 +160,8 @@
           <div class="binding-row">
             <kbd>{key}</kbd>
             <IconButton
-              class="material-icons"
               aria-label="remove the {key} key"
-              onclick={() => remove(key)}>close</IconButton
+              onclick={() => remove(key)}><Icon name="close" /></IconButton
             >
           </div>
         {/each}
@@ -209,7 +208,7 @@
               disabled={!canAdd}
               onclick={() => (pickerOpen = true)}
             >
-              <span class="material-icons" aria-hidden="true">add</span>
+              <Icon name="add" />
               add new shortcut
             </button>
           </div>
@@ -284,7 +283,7 @@
     color: rgba(255, 255, 255, 0.3);
     cursor: default;
   }
-  .add-bt .material-icons {
+  .add-bt :global(.icon) {
     font-size: 18px;
   }
 

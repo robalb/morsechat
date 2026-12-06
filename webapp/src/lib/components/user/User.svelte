@@ -4,6 +4,7 @@
   import Dialog, { Actions, Content, Title } from '@smui/dialog';
   import IconButton from '@smui/icon-button';
 
+  import Icon from '$lib/components/icon/Icon.svelte';
   import '../dialog/dialog.css';
   import BanButton from '../moderation/BanButton.svelte';
   import MuteButton from '../moderation/MuteButton.svelte';
@@ -116,9 +117,8 @@
   >
     <Title id="user-title">
       <IconButton
-        class="material-icons"
         aria-label="close"
-        onclick={() => (open = false)}>close</IconButton
+        onclick={() => (open = false)}><Icon name="close" /></IconButton
       > User Information
     </Title>
     <Content>

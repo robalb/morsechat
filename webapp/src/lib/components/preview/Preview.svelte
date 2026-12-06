@@ -1,6 +1,7 @@
 <script lang="ts">
   import IconButton from '@smui/icon-button';
 
+  import Icon from '$lib/components/icon/Icon.svelte';
   import { keyer } from '$lib/morse/keyer.svelte';
 
   let { class: className = '' }: { class?: string } = $props();
@@ -11,10 +12,9 @@
   <div class="text">
     <p data-harness="preview-text">{keyer.text}</p>
     <IconButton
-      class="material-icons"
       aria-label="cancel message"
       onclick={() => keyer.clear()}
-      disabled={keyer.empty}>delete_outline</IconButton
+      disabled={keyer.empty}><Icon name="delete_outline" /></IconButton
     >
   </div>
 </div>

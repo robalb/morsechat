@@ -2,6 +2,7 @@
   import Button, { Label } from '@smui/button';
   import IconButton from '@smui/icon-button';
 
+  import Icon from '$lib/components/icon/Icon.svelte';
   import { user } from '$lib/state/session.svelte';
   import getDialect, { dialects } from '$lib/utils/dialects';
 
@@ -23,9 +24,8 @@
 <div class="sheet {className}">
   <div class="bar">
     <IconButton
-      class="material-icons"
       aria-label="close morse view"
-      onclick={closeBtHandler}>close</IconButton
+      onclick={closeBtHandler}><Icon name="close" /></IconButton
     >
     <Button onclick={rotateDialect}>
       <Label>{dialect.name}</Label>

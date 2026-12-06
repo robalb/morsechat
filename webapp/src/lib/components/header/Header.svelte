@@ -1,10 +1,11 @@
 <script lang="ts">
-  import Button, { Label, Icon } from '@smui/button';
+  import Button, { Label } from '@smui/button';
   import Menu from '@smui/menu';
   import List, { Item, Separator, Text } from '@smui/list';
   import Select, { Option } from '@smui/select';
   import type { Snippet } from 'svelte';
 
+  import Icon from '$lib/components/icon/Icon.svelte';
   import ModerationDialog from '../moderation/ModerationDialog.svelte';
   import User from '../user/User.svelte';
   import { enqueueSnackbar } from '$lib/components/snackbar/snackbar.svelte';
@@ -100,7 +101,7 @@
           onclick={() => (moderationOpen = true)}
           aria-haspopup="dialog"
         >
-          <Icon class="material-icons">shield</Icon>
+          <Icon name="shield" />
           <Label>Moderation</Label>
         </Button>
         <ModerationDialog bind:open={moderationOpen} />
@@ -114,9 +115,9 @@
           aria-controls="account-menu"
           aria-expanded={accountMenuOpen}
         >
-          <Icon class="material-icons">account_circle</Icon>
+          <Icon name="account_circle" />
           <Label>{user.username}</Label>
-          <Icon class="material-icons trailing">expand_more</Icon>
+          <Icon name="expand_more" class="trailing" />
         </Button>
         <Menu
           bind:this={accountMenu}
@@ -131,12 +132,12 @@
                click and by Enter, where onclick is the click alone. -->
           <List tabindex={-1}>
             <Item onSMUIAction={() => (profileOpen = true)}>
-              <Icon class="material-icons">account_circle</Icon>
+              <Icon name="account_circle" />
               <Text>View Profile</Text>
             </Item>
             <Separator />
             <Item onSMUIAction={handleLogout}>
-              <Icon class="material-icons">logout</Icon>
+              <Icon name="logout" />
               <Text>Logout</Text>
             </Item>
           </List>
@@ -244,7 +245,7 @@
     height: auto;
     padding: 6px 16px;
   }
-  :global(.account-menu .mdc-deprecated-list-item .material-icons) {
+  :global(.account-menu .mdc-deprecated-list-item .icon) {
     font-size: 20px;
   }
   :global(.account-menu .mdc-deprecated-list-divider) {

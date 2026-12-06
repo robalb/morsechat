@@ -4,6 +4,7 @@
   import Dialog, { Content, Title } from '@smui/dialog';
   import IconButton from '@smui/icon-button';
 
+  import Icon from '$lib/components/icon/Icon.svelte';
   import User from '../user/User.svelte';
   import { chat } from '$lib/state/chat.svelte';
   import type { OnlineUser } from '$lib/state/types';
@@ -74,9 +75,8 @@
   >
     <Title id="online-title">
       <IconButton
-        class="material-icons"
         aria-label="close"
-        onclick={() => (open = false)}>close</IconButton
+        onclick={() => (open = false)}><Icon name="close" /></IconButton
       > Online Users
       <p
         class="status"
@@ -106,13 +106,12 @@
               {/if}
             </div>
             <IconButton
-              class="material-icons"
               aria-label="{userObj.allowSound
                 ? 'disable'
                 : 'enable'} sound for user {userObj.callsign}"
               onclick={() => (userObj.allowSound = !userObj.allowSound)}
             >
-              {userObj.allowSound ? 'volume_up' : 'volume_off'}
+              <Icon name={userObj.allowSound ? 'volume_up' : 'volume_off'} />
             </IconButton>
           </div>
         {/each}

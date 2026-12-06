@@ -2,6 +2,7 @@
   import Dialog, { Content, Title } from '@smui/dialog';
   import IconButton from '@smui/icon-button';
 
+  import Icon from '$lib/components/icon/Icon.svelte';
   import AdvancedControls from '../controls/AdvancedControls.svelte';
   import DialectControls from '../controls/DialectControls.svelte';
   import KeybindingsControls from '../controls/KeybindingsControls.svelte';
@@ -20,9 +21,8 @@
 >
   <Title id="settings-title">
     <IconButton
-      class="material-icons"
       aria-label="close"
-      onclick={() => (open = false)}>close</IconButton
+      onclick={() => (open = false)}><Icon name="close" /></IconButton
     >
   </Title>
   <Content>

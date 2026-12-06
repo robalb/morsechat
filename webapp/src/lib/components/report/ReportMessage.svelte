@@ -5,6 +5,7 @@
   import Button, { Label } from '@smui/button';
   import IconButton from '@smui/icon-button';
 
+  import Icon from '$lib/components/icon/Icon.svelte';
   import '../dialog/dialog.css';
   import { reportMessage } from '$lib/api/client';
   import { enqueueSnackbar } from '$lib/components/snackbar/snackbar.svelte';
@@ -92,9 +93,8 @@
   >
     <Title id="report-title">
       <IconButton
-        class="material-icons"
         aria-label="close"
-        onclick={() => (open = false)}>close</IconButton
+        onclick={() => (open = false)}><Icon name="close" /></IconButton
       > Report Message
     </Title>
     <Content>

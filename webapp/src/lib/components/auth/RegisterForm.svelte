@@ -5,6 +5,7 @@
   import Textfield from '@smui/textfield';
   import HelperText from '@smui/textfield/helper-text';
 
+  import Icon from '$lib/components/icon/Icon.svelte';
   import { validateCallsign } from '$lib/api/client';
   import { enqueueSnackbar } from '$lib/components/snackbar/snackbar.svelte';
   import type { AuthPage } from '$lib/state/types';
@@ -146,10 +147,9 @@
 <form class="auth-form" onsubmit={handleSubmit}>
   <div class="close">
     <IconButton
-      class="material-icons"
       type="button"
       aria-label="close"
-      onclick={() => (page = '')}>close</IconButton
+      onclick={() => (page = '')}><Icon name="close" /></IconButton
     >
   </div>
 
@@ -164,7 +164,7 @@
       <span class="callsign-status taken">already taken</span>
     {:else if callsignCheck === 'free'}
       <span class="callsign-status free">
-        <span class="material-icons" aria-hidden="true">done</span> available
+        <Icon name="done" /> available
       </span>
     {/if}
   </div>

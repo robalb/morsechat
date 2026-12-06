@@ -1,8 +1,9 @@
 <script lang="ts">
-  import Button, { Label, Icon } from '@smui/button';
+  import Button, { Label } from '@smui/button';
   import Drawer, { Scrim } from '@smui/drawer';
   import IconButton from '@smui/icon-button';
 
+  import Icon from '$lib/components/icon/Icon.svelte';
   import Auth from '$lib/components/auth/Auth.svelte';
   import Chat from '$lib/components/chat/Chat.svelte';
   import Header from '$lib/components/header/Header.svelte';
@@ -78,9 +79,8 @@
     <Drawer variant="modal" bind:open={sidebarOpen}>
       <div class="sidebar-controls">
         <IconButton
-          class="material-icons"
           aria-label="close sidebar"
-          onclick={() => (sidebarOpen = false)}>close</IconButton
+          onclick={() => (sidebarOpen = false)}><Icon name="close" /></IconButton
         >
       </div>
       <Info class="sidebar-info" />
@@ -90,9 +90,8 @@
   {#snippet headerLeft()}
     {#if !desktop.matches}
       <IconButton
-        class="material-icons"
         aria-label="Menu"
-        onclick={() => (sidebarOpen = true)}>menu</IconButton
+        onclick={() => (sidebarOpen = true)}><Icon name="menu" /></IconButton
       >
     {/if}
     {#if !tablet.matches}
@@ -102,7 +101,7 @@
         aria-haspopup="dialog"
         onclick={() => (onlineOpen = true)}
       >
-        <Icon class="material-icons">people</Icon>
+        <Icon name="people" />
         <Label><output>{onlineCount}</output></Label>
       </Button>
     {/if}
@@ -124,7 +123,7 @@
             class="button-small"
             onclick={() => (settingsOpen = !settingsOpen)}
           >
-            <Icon class="material-icons">settings</Icon>
+            <Icon name="settings" />
             <Label>Advanced</Label>
           </Button>
         {/snippet}
@@ -137,9 +136,8 @@
 
     {#snippet keyLeftButton()}
       <IconButton
-        class="material-icons"
         aria-label="Settings"
-        onclick={() => (settingsOpen = !settingsOpen)}>settings</IconButton
+        onclick={() => (settingsOpen = !settingsOpen)}><Icon name="settings" /></IconButton
       >
     {/snippet}
     <Key

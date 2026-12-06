@@ -4,6 +4,7 @@
   import Textfield from '@smui/textfield';
   import HelperText from '@smui/textfield/helper-text';
 
+  import Icon from '$lib/components/icon/Icon.svelte';
   import { enqueueSnackbar } from '$lib/components/snackbar/snackbar.svelte';
   import { login } from '$lib/state/session.svelte';
   import type { AuthPage } from '$lib/state/types';
@@ -65,10 +66,9 @@
 <form class="auth-form" onsubmit={handleSubmit}>
   <div class="close">
     <IconButton
-      class="material-icons"
       type="button"
       aria-label="close"
-      onclick={() => (page = '')}>close</IconButton
+      onclick={() => (page = '')}><Icon name="close" /></IconButton
     >
   </div>
 

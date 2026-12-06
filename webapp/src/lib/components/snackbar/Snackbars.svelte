@@ -2,6 +2,7 @@
   import { flip } from 'svelte/animate';
   import { fly } from 'svelte/transition';
 
+  import Icon from '$lib/components/icon/Icon.svelte';
   import { closeSnackbar, snacks } from './snackbar.svelte';
 </script>
 
@@ -17,9 +18,9 @@
     >
       <span class="message">{snack.message}</span>
       <button
-        class="dismiss material-icons"
+        class="dismiss"
         aria-label="dismiss"
-        onclick={() => closeSnackbar(snack.id)}>close</button
+        onclick={() => closeSnackbar(snack.id)}><Icon name="close" /></button
       >
     </div>
   {/each}

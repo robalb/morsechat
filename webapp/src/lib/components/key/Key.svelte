@@ -2,6 +2,7 @@
   import IconButton from '@smui/icon-button';
   import type { Snippet } from 'svelte';
 
+  import Icon from '$lib/components/icon/Icon.svelte';
   import { isIambic } from '$lib/morse/keybinds';
   import { keyer } from '$lib/morse/keyer.svelte';
   import { user } from '$lib/state/session.svelte';
@@ -44,8 +45,8 @@
   {#if leftButton}
     {@render leftButton()}
   {:else}
-    <IconButton class="material-icons settings_invisible" aria-label="disabled button"
-      >settings</IconButton
+    <IconButton class="settings_invisible" aria-label="disabled button"
+      ><Icon name="settings" /></IconButton
     >
   {/if}
 
@@ -71,12 +72,12 @@
   {/if}
 
   {#if sheetBtHandler}
-    <IconButton class="material-icons" aria-label="morse table" onclick={sheetBtHandler}
-      >library_books</IconButton
+    <IconButton aria-label="morse table" onclick={sheetBtHandler}
+      ><Icon name="library_books" /></IconButton
     >
   {:else}
-    <IconButton class="material-icons settings_invisible" aria-label="disabled button"
-      >library_books</IconButton
+    <IconButton class="settings_invisible" aria-label="disabled button"
+      ><Icon name="library_books" /></IconButton
     >
   {/if}
 </div>

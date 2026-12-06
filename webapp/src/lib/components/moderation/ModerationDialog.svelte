@@ -4,6 +4,7 @@
   import Dialog, { Content, Title } from '@smui/dialog';
   import IconButton from '@smui/icon-button';
 
+  import Icon from '$lib/components/icon/Icon.svelte';
   import { portal } from '$lib/utils/portal';
 
   import ModerationMenu from './ModerationMenu.svelte';
@@ -43,9 +44,9 @@
     <Title id="moderation-title">
       Moderation Menu
       <IconButton
-        class="material-icons close"
+        class="close"
         aria-label="close"
-        onclick={() => (open = false)}>close</IconButton
+        onclick={() => (open = false)}><Icon name="close" /></IconButton
       >
     </Title>
     <Content>
