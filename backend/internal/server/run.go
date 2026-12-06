@@ -42,7 +42,7 @@ func Run(
 	// Initialize logging
 	//--------------------
 	logger := log.New(stdout, "", log.Flags())
-	logger.Println("starting morsechat backend... ")
+	logger.Printf("starting morsechat backend... version: %s", config.Version)
 
 	//--------------------
 	// Initialize the global configuration object

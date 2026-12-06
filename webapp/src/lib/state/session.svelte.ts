@@ -9,6 +9,7 @@ import type {
   Settings,
 } from '$lib/api/types';
 import { enqueueSnackbar } from '$lib/components/snackbar/snackbar.svelte';
+import { checkVersion } from '$lib/pwa/serviceWorker';
 import { frequencyFromCallsign } from '$lib/sound/audio';
 
 import type { ApiState, UserState } from './types';
@@ -92,6 +93,7 @@ function normalizeKeyMode(stored: string | undefined): KeyMode {
 }
 
 function applyAuthResponse(res: AuthResponse) {
+  void checkVersion(res.version);
   user.authenticated = !res.is_anonymous;
   user.callsign = res.callsign;
   user.country = res.country;

@@ -12,6 +12,7 @@ import (
 	"github.com/mattn/go-sqlite3"
 	"github.com/robalb/morsechat/internal/argon2id"
 	"github.com/robalb/morsechat/internal/auth"
+	"github.com/robalb/morsechat/internal/config"
 	"github.com/robalb/morsechat/internal/db"
 	deviceid "github.com/robalb/morsechat/internal/godeviceid"
 	"github.com/robalb/morsechat/internal/morse"
@@ -122,6 +123,7 @@ func ServeRegister(
 			return
 		}
 		validation.RespondOk(w, AuthResponse{
+			Version:     config.Version,
 			IsAnonymous: jwtData.IsAnonymous,
 			IsAdmin:     jwtData.IsAdmin,
 			IsModerator: jwtData.IsModerator,
@@ -191,6 +193,7 @@ func ServeSessInit(
 			}
 
 			validation.RespondOk(w, AuthResponse{
+				Version:     config.Version,
 				IsAnonymous: currentJwtData.IsAnonymous,
 				IsAdmin:     currentJwtData.IsAdmin,
 				IsModerator: currentJwtData.IsModerator,
@@ -225,6 +228,7 @@ func ServeSessInit(
 			return
 		}
 		validation.RespondOk(w, AuthResponse{
+			Version:     config.Version,
 			IsAnonymous: jwtData.IsAnonymous,
 			IsAdmin:     jwtData.IsAdmin,
 			IsModerator: jwtData.IsModerator,
@@ -266,6 +270,7 @@ func ServeLogout(
 			return
 		}
 		validation.RespondOk(w, AuthResponse{
+			Version:     config.Version,
 			IsAnonymous: jwtData.IsAnonymous,
 			IsAdmin:     jwtData.IsAdmin,
 			IsModerator: jwtData.IsModerator,
@@ -370,6 +375,7 @@ func ServeLogin(
 			return
 		}
 		validation.RespondOk(w, AuthResponse{
+			Version:     config.Version,
 			IsAnonymous: jwtData.IsAnonymous,
 			IsAdmin:     jwtData.IsAdmin,
 			IsModerator: jwtData.IsModerator,

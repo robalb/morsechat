@@ -53,6 +53,7 @@ export type ConnectionStatus =
   | SocketState
   /** the state before the socket exists — nothing has been attempted yet */
   | 'powering on'
+  | 'offline'
   /** a pro channel, anonymously */
   | 'connection denied'
   /** the channel, the ip or the device is over its cap */

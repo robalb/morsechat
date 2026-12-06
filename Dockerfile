@@ -4,10 +4,12 @@
 #------------------------------
 FROM node:22.21.1 AS frontend-builder
 
+ARG BUILD_ID=dev
 WORKDIR /app/webapp
 COPY webapp/package*.json ./
 RUN npm ci
 COPY webapp/ ./
+ENV VITE_BUILD_ID=$BUILD_ID
 RUN npm run build
 
 #------------------------------
@@ -15,6 +17,7 @@ RUN npm run build
 #------------------------------
 FROM golang:1.23.3 AS backend-builder
 
+ARG BUILD_ID=dev
 WORKDIR /app/backend
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download
@@ -22,7 +25,7 @@ COPY backend/ ./
 RUN go build \
     -o morsechat \
     -tags 'osusergo,netgo,static,' \
-    -ldflags '-extldflags "-static"' \
+    -ldflags "-X github.com/robalb/morsechat/internal/config.Version=$BUILD_ID -extldflags '-static'" \
     cmd/morsechat/main.go
 
 #------------------------------

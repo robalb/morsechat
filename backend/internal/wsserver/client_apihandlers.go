@@ -152,6 +152,7 @@ func handleJoinCommand(
 			Username:    client.userInfo.Username,
 			IsTyping:    client.isTyping,
 		},
+		Version: config.Version,
 	}
 	for c := range client.hub.clients {
 		if c.channel != cmd.Name {

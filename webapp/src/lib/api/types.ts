@@ -69,6 +69,7 @@ export interface AuthResponse {
   country: string;
   /** null when the account has never saved any: the client keeps its defaults */
   settings: Settings | null;
+  version: string;
 }
 
 export interface OkResponse {

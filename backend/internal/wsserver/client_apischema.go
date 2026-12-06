@@ -40,6 +40,7 @@ type MessageJoin struct {
 	Channel string   `json:"channel"`
 	Users   []WsUser `json:"users"`
 	Newuser WsUser   `json:"newuser"`
+	Version string   `json:"version"`
 }
 
 // {type="leave" ...}

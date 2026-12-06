@@ -51,6 +51,7 @@ export interface MessageJoin {
   channel: string;
   users: WsUser[];
   newuser: WsUser;
+  version: string;
 }
 
 /** Someone left. Carries the member list as it now stands. */

@@ -17,6 +17,9 @@
       out:fly={{ y: -20, duration: 150 }}
     >
       <span class="message">{snack.message}</span>
+      {#if snack.action}
+        <button class="action" onclick={snack.action.onclick}>{snack.action.label}</button>
+      {/if}
       <button
         class="dismiss"
         aria-label="dismiss"
@@ -84,6 +87,23 @@
   }
   .info {
     background-color: #2196f3;
+  }
+
+  .action {
+    flex: 0 0 auto;
+    padding: 6px 8px;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .action:hover,
+  .action:focus-visible {
+    background-color: rgba(255, 255, 255, 0.12);
   }
 
   .dismiss {

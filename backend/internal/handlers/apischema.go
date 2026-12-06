@@ -33,6 +33,7 @@ type AuthResponse struct {
 	Callsign    string    `json:"callsign"`
 	Country     string    `json:"country"`
 	Settings    *Settings `json:"settings"`
+	Version     string    `json:"version"`
 }
 
 type OkResponse struct {

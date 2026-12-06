@@ -1,5 +1,6 @@
 import { tick, untrack } from 'svelte';
 
+import { checkVersion } from '$lib/pwa/serviceWorker';
 import { SocketClient } from '$lib/socket/client';
 import type { MessageMorseStatus, WsUser } from '$lib/socket/types';
 import { playMessage, stopPlayback } from '$lib/sound/receiver';
@@ -145,6 +146,7 @@ function createClient(initialChannel: string, getChatNode: () => HTMLElement | n
 
   socket.onSubscriptionSuccess = async (message) => {
     setConnected('connected');
+    void checkVersion(message.version);
     updateOnline(message.users);
 
     // The log is not always on screen: <Chat> shows an error card instead
@@ -286,7 +288,10 @@ export function connectSocket(getChatNode: () => HTMLElement | null) {
     // read it: this effect is what a change of identity re-runs
     user.callsign;
 
-    if (loading) return;
+    if (loading) {
+      if (api.error === 'network_error') setConnected('offline');
+      return;
+    }
     if (client) {
       client.refresh();
       return;

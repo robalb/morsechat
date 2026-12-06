@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
@@ -7,13 +8,31 @@ const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
 const root = resolve(__dirname, 'src/pages');
 const outDir = resolve(__dirname, 'dist');
+const publicDir = resolve(__dirname, 'public');
+
+function serviceWorker() {
+  return {
+    name: 'service-worker',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const files = [...Object.keys(bundle), ...readdirSync(publicDir)].map((name) =>
+        name === 'index.html' ? '/' : `/${name}`
+      );
+      const source = readFileSync(resolve(__dirname, 'src/sw.js'), 'utf8')
+        .replace('__VERSION__', JSON.stringify(process.env.VITE_BUILD_ID ?? String(Date.now())))
+        .replace('__FILES__', JSON.stringify(files));
+      this.emitFile({ type: 'asset', fileName: 'sw.js', source });
+    },
+  };
+}
 
 export default defineConfig({
   root,
-  publicDir: resolve(__dirname, 'public'),
+  publicDir,
   // the config file has to be named explicitly: vite's root is src/pages, and
   // that is where the plugin would look for it otherwise
-  plugins: [svelte({ configFile: resolve(__dirname, 'svelte.config.js') })],
+  plugins: [svelte({ configFile: resolve(__dirname, 'svelte.config.js') }), serviceWorker()],
   resolve: {
     alias: {
       $lib: resolve(__dirname, 'src/lib'),

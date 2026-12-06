@@ -23,7 +23,7 @@ export const baseApiUrl = IS_PRODUCTION
 
 /** websocket url */
 export const wsUrl = IS_PRODUCTION
-  ? `wss://${window.location.host}/ws/init`
+  ? `${window.location.protocol.replace('http', 'ws')}//${window.location.host}/ws/init`
   : 'http://localhost:8080/ws/init';
 
 /**

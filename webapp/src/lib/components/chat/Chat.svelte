@@ -3,7 +3,7 @@
 
   import ReportMessage from '../report/ReportMessage.svelte';
   import User from '../user/User.svelte';
-  import { chat } from '$lib/state/chat.svelte';
+  import { chat, isTrainingChannel, setChannelByName } from '$lib/state/chat.svelte';
   import { api, retrySession, user } from '$lib/state/session.svelte';
   import type { OnlineUser } from '$lib/state/types';
 
@@ -79,20 +79,33 @@
     retrying = false;
   }
 
+  let offline = $derived(api.loading && api.error === 'network_error');
+
   let randomChannel = $derived(
     chat.channels[Math.floor(Math.random() * chat.channels.length)].name,
   );
 </script>
 
 <div class="chat {className}">
-  {#if api.loading && api.error.length > 0}
+  {#if offline && !isTrainingChannel()}
+    <div class="info">
+      <h2>You are offline</h2>
+      <p>The training channel works without a connection</p>
+      <Button variant="outlined" onclick={() => setChannelByName('training')}>
+        <Label>go to training</Label>
+      </Button>
+      <Button onclick={retry} disabled={retrying}>
+        <Label>retry</Label>
+      </Button>
+    </div>
+  {:else if api.loading && api.error.length > 0 && !offline}
     <div class="loading">
       <h2>Error: {api.error}</h2>
       <Button variant="outlined" onclick={retry} disabled={retrying}>
         <Label>retry</Label>
       </Button>
     </div>
-  {:else if api.loading}
+  {:else if api.loading && !offline}
     <div class="loading">
       <h2>loading</h2>
     </div>
@@ -143,7 +156,8 @@
     box-shadow: var(--shadow-1);
   }
 
-  .loading :global(.mdc-button) {
+  .loading :global(.mdc-button),
+  .info :global(.mdc-button) {
     color: var(--gray-105);
     --mdc-outlined-button-outline-color: rgba(255, 255, 255, 0.5);
   }
