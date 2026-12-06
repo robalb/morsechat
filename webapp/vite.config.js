@@ -10,6 +10,7 @@ const outDir = resolve(__dirname, 'dist');
 
 export default defineConfig({
   root,
+  publicDir: resolve(__dirname, 'public'),
   // the config file has to be named explicitly: vite's root is src/pages, and
   // that is where the plugin would look for it otherwise
   plugins: [svelte({ configFile: resolve(__dirname, 'svelte.config.js') })],

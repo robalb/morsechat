@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"strings"
@@ -154,18 +155,20 @@ func ServeSessInit(
 		//If the user already has a session, just return the session data,
 		//But don't set any jwt cokie.
 		currentJwtData, err := auth.GetJwtData(r.Context())
+		var res db.User
+		//get user settings and country from the db if the user is not anonymous
+		if err == nil && !currentJwtData.IsAnonymous {
+			res, err = db.New(dbReadPool).GetUserFromId(r.Context(), currentJwtData.UserId)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				validation.RespondError(w, "Data query error", "", http.StatusBadRequest)
+				logger.Printf("ServeSessInit: data query error: %v", err.Error())
+				return
+			}
+		}
 		if err == nil {
 			var responseSettings *Settings = nil
 			responseCountry := "us"
-			//get user settings and country from the db if the user is not anonymous
 			if !currentJwtData.IsAnonymous {
-				queries := db.New(dbReadPool)
-				res, err := queries.GetUserFromId(r.Context(), currentJwtData.UserId)
-				if err != nil {
-					validation.RespondError(w, "Data query error", "", http.StatusBadRequest)
-					logger.Printf("ServeSessInit: data query error: %v", err.Error())
-					return
-				}
 				//update the device metadata, and handle banned user
 				device.SetUniqueIdentity(res.Username)
 				if res.IsBanned != 0 {
