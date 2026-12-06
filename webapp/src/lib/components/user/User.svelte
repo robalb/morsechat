@@ -19,6 +19,7 @@
   }: { open?: boolean; user?: OnlineUser | null } = $props();
 
   let isModerator = $derived(currentUser.ismoderator || currentUser.isadmin);
+  let guest = $derived(!currentUser.authenticated && !user?.is_anonymous);
 
   let profile = $state<UserProfile | null>(null);
 
@@ -36,7 +37,7 @@
 
   $effect(() => {
     const username = user?.username;
-    if (!open || !username) {
+    if (!open || !username || !currentUser.authenticated) {
       profile = null;
       loading = false;
       return;
@@ -110,7 +111,7 @@
     use={[portal]}
     onSMUIDialogOpened={() => body?.focus()}
     onSMUIDialogClosed={onClosed}
-    class="mui-dialog {profile || loading ? 'profile-dialog' : ''}"
+    class="mui-dialog {profile || loading || guest ? 'profile-dialog' : ''}"
     aria-labelledby="user-title"
   >
     <Title id="user-title">
@@ -128,12 +129,15 @@
         {:else}
           <p class="callsign">{user?.callsign ?? ''}</p>
           <p class="username">{profile?.username || user?.username || ''}</p>
-          {#if profile || loading}
+          {#if guest}
+            <p class="met">Create an account or login to view the statistics of this user.</p>
+            <WorldMap />
+          {:else if profile || loading}
             <p class="joined">{profile ? `Joined ${formatJoined(profile.registration_timestamp)}` : ''}</p>
             <p class="met">
               {#if profile}
-                Met {profile.met_users.toLocaleString()} users, from
-                {profile.met_countries.length.toLocaleString()} countries around the world.
+                Met {profile.met_users.toLocaleString()} {profile.met_users === 1 ? 'user' : 'users'}, from
+                {profile.met_countries.length.toLocaleString()} {profile.met_countries.length === 1 ? 'country' : 'countries'} around the world.
               {/if}
             </p>
             <!-- mounted empty: the map reserves its own height from its aspect
