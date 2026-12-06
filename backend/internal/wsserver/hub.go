@@ -38,6 +38,7 @@ var (
 	config_maxChannelOnline     = 100 // max total devices that can join a channel
 	config_maxChannelOnlineIpv4 = 5   // max devices that can join a channel, with the same ipv4
 	config_ratelimitSeconds     = 5 * time.Second
+	config_statsFlushInterval   = time.Minute
 )
 
 type SystemRequest interface {
@@ -79,6 +80,8 @@ type Client struct {
 
 	// the last time the user sent a message
 	lastMessageTimestamp time.Time
+
+	stats *metStats
 }
 
 // Hub maintains the set of active clients and broadcasts messages to the clients.
@@ -98,6 +101,12 @@ type Hub struct {
 
 	// Unregister requests from clients.
 	unregister chan *Client
+
+	statsPending []*metStats
+	statsOut     chan []*metStats
+
+	shutdown chan struct{}
+	done     chan struct{}
 }
 
 func New() *Hub {
@@ -107,6 +116,19 @@ func New() *Hub {
 		register:      make(chan *Client),
 		unregister:    make(chan *Client),
 		clients:       make(map[*Client]bool),
+		statsOut:      make(chan []*metStats, 1),
+		shutdown:      make(chan struct{}),
+		done:          make(chan struct{}),
+	}
+}
+
+func (h *Hub) Shutdown(ctx context.Context) error {
+	close(h.shutdown)
+	select {
+	case <-h.done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
 	}
 }
 
@@ -118,6 +140,10 @@ func (h *Hub) Run(
 	dbWritePool *sql.DB,
 	metrics *monitoring.Metrics,
 ) {
+	go h.runStatsWriter(logger, dbWritePool)
+	statsTicker := time.NewTicker(config_statsFlushInterval)
+	defer statsTicker.Stop()
+
 	for {
 		select {
 		case client := <-h.register:
@@ -126,6 +152,9 @@ func (h *Hub) Run(
 			if _, ok := h.clients[client]; ok {
 				if client.channel != "" {
 					BroadcastUserLeft(client.channel, client, logger)
+				}
+				if client.stats != nil {
+					h.statsPending = append(h.statsPending, client.stats)
 				}
 				delete(h.clients, client)
 				close(client.send)
@@ -152,6 +181,21 @@ func (h *Hub) Run(
 				dbWritePool,
 				metrics,
 			)
+		case <-h.shutdown:
+			h.collectStats()
+			h.statsOut <- h.statsPending
+			close(h.statsOut)
+			return
+		case <-statsTicker.C:
+			h.collectStats()
+			if len(h.statsPending) > 0 {
+				select {
+				case h.statsOut <- h.statsPending:
+					h.statsPending = nil
+				default:
+				}
+			}
+
 		}
 	}
 }
@@ -162,9 +206,7 @@ func (h *Hub) broadcastAll(message []byte, logger *log.Logger) {
 		select {
 		case client.send <- message:
 		default:
-			//TODO: investigate this part
-			close(client.send)
-			delete(h.clients, client)
+			client.conn.Close()
 			logger.Println("BroadCastAll: forced connection drop")
 		}
 	}
@@ -177,9 +219,7 @@ func (h *Hub) broadcastChannel(message []byte, channel string, logger *log.Logge
 			select {
 			case client.send <- message:
 			default:
-				//TODO: investigate this part
-				close(client.send)
-				delete(h.clients, client)
+				client.conn.Close()
 				logger.Println("broadcastChannel: forced connection drop")
 			}
 		}
@@ -193,9 +233,7 @@ func (h *Hub) broadcastChannelCluster(message []byte, channel string, cluster st
 			select {
 			case client.send <- message:
 			default:
-				//TODO: investigate this part
-				close(client.send)
-				delete(h.clients, client)
+				client.conn.Close()
 				logger.Println("broadcastChannelCluster: forced connection drop")
 			}
 		}
@@ -236,9 +274,7 @@ func messageUser(client *Client, message []byte, logger *log.Logger) {
 	select {
 	case client.send <- message:
 	default:
-		//TODO: investigate this part
-		close(client.send)
-		delete(client.hub.clients, client)
+		client.conn.Close()
 		logger.Println("messageUser: forced connection drop")
 	}
 }

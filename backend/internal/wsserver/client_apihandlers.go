@@ -157,6 +157,14 @@ func handleJoinCommand(
 		if c.channel != cmd.Name {
 			continue
 		}
+		if c.userInfo.Callsign != client.userInfo.Callsign {
+			if c.stats != nil {
+				c.stats.meet(client)
+			}
+			if client.stats != nil {
+				client.stats.meet(c)
+			}
+		}
 		userInfo := c.userInfo
 		msg.Users = append(msg.Users, WsUser{
 			IsAnonymous: userInfo.IsAnonymous,

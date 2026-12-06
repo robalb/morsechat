@@ -25,7 +25,6 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 )
 
-
 func Run(
 	ctx context.Context,
 	stdout io.Writer,
@@ -68,11 +67,13 @@ func Run(
 		logger.Printf("Failed to init database write pool: %v", err.Error())
 		return err
 	}
+	defer dbWritePool.Close()
 	dbReadPool, err := db.NewReadPool(config.SqlitePath, ctx)
 	if err != nil {
 		logger.Printf("Failed to init database read pool: %v", err.Error())
 		return err
 	}
+	defer dbReadPool.Close()
 	err = db.ApplyMigrations(dbWritePool, ctx)
 	if err != nil {
 		logger.Printf("Failed to apply database migrations: %v", err.Error())
@@ -86,8 +87,12 @@ func Run(
 		logger,
 		dbReadPool,
 		dbWritePool,
-		//Real IP source
+		// Real IP source
 		[]string{"X-Forwarded-For"},
+		// tcp fingerprint source
+		"X-Fingerprint-Tcp",
+		// tls fingerprint source
+		"X-Fingerprint-Tls-Tlsfp",
 	)
 
 	//--------------------
@@ -104,11 +109,11 @@ func Run(
 	}
 
 	//--------------------
-	// Initialize the websocket hub
+	// Start the websocket hub
 	//--------------------
 	hub := wsserver.New()
 	go hub.Run(
-		ctx,
+		ctx, //TODO: remove. ctx is useless here.
 		logger,
 		&config,
 		dbReadPool,
@@ -162,7 +167,21 @@ func Run(
 	// Graceful shutdown
 	//--------------------
 	var wg sync.WaitGroup
-	// API server graceful shutdown TODO: also close websockets
+	// live users graceful shutdown, flush statistics
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		<-ctx.Done()
+		logger.Println("Gracefully shutting down websocket hub...")
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := hub.Shutdown(shutdownCtx); err != nil {
+			fmt.Fprintf(stderr, "error shutting down websocket hub: %s\n", err)
+		} else {
+			logger.Println("websocket hub shutdown done")
+		}
+	}()
+	// API server graceful shutdown
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
@@ -192,7 +211,7 @@ func Run(
 			logger.Println("Prometheus server shutdown done")
 		}
 	}()
-	// Example graceful shutdown (e.g could be used for a database)
+	// Example graceful shutdown
 	wg.Add(1)
 	go func() {
 		defer wg.Done()

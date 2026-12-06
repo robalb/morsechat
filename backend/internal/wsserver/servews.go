@@ -145,7 +145,7 @@ func ServeWsInit(
 			validation.RespondError(w, "ServeWsInit: invalid jwtData: "+err.Error(), "", http.StatusBadRequest)
 			return
 		}
-		logger.Printf("ServeWsInit: (%v) Connecting user with data: %v ", device.Id, jwtData)
+		logger.Printf("ServeWsInit: (%v) Connecting user with data: %v tls: %s tcp: %s", device.Id, jwtData, device.TlsFinger, device.TcpFinger)
 
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
@@ -161,6 +161,9 @@ func ServeWsInit(
 			channel:              "",
 			isTyping:             false,
 			lastMessageTimestamp: time.Now().Add(-config_ratelimitSeconds), //no ratelimit on the first message
+		}
+		if !jwtData.IsAnonymous {
+			client.stats = newMetStats(jwtData.UserId)
 		}
 		client.hub.register <- client
 

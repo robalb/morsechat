@@ -24,10 +24,6 @@ type ServeUserInfo_ok struct {
 	MetCountries          []string `json:"met_countries"`
 }
 
-// func userInfoResponse(user db.User) ServeUserInfo_ok {
-//
-// }
-
 func ServeUserInfo(
 	logger *log.Logger,
 	dbReadPool *sql.DB,
@@ -87,12 +83,26 @@ func ServeUserInfo(
 	}
 }
 
+type ServeMe_ok struct {
+	Username string `json:"username"`
+	Callsign string `json:"callsign"`
+}
+
 func ServeMe(
 	logger *log.Logger,
 	dbReadPool *sql.DB,
 ) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-		validation.RespondError(w, "Endpoint Not Implemented", "", http.StatusNotImplemented)
+		jwtData, err := auth.GetJwtData(r.Context())
+		if err != nil {
+			logger.Printf("ServeMe: session error: %v", err.Error())
+			validation.RespondError(w, "Session error", "", http.StatusInternalServerError)
+			return
+		}
+		validation.RespondOk(w, ServeMe_ok{
+			Username: jwtData.Username,
+			Callsign: jwtData.Callsign,
+		})
 	}
 }
 
