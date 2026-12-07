@@ -1,23 +1,25 @@
 <script lang="ts">
   import discordUrl from '$assets/icons/discord.svg';
   import githubUrl from '$assets/icons/github.svg';
+  import logoUrl from '$assets/logo.svg';
 
   let { class: className = '' }: { class?: string } = $props();
 </script>
 
 <div class="info {className}">
-  <h3>Morsechat</h3>
+  <h3><img src={logoUrl} alt="" />Morsechat</h3>
   <p>This is an online morsecode chat</p>
   <p>
     Press the spacebar or the key at the bottom of the screen to transmit a dot, hold it to transmit a
-    dash. Combine dots and dashes to transmit messages.
+    dash. <br/>
+		Combine dots and dashes to transmit messages.
   </p>
   <p>
     Join the discord community for help, or to participate on the development.
   </p>
-  <a href="https://discord.gg/JPzfzNJG6e" title="discord">
+  <a href="https://discord.gg/XtK8GPyNq" title="discord">
     <img src={discordUrl} alt="discord" />
-  </a><br />
+  </a>
   <a href="https://github.com/robalb/morsechat" title="github">
     <img src={githubUrl} alt="github" />
   </a>
@@ -39,12 +41,22 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
-  .info p,
   .info h3 {
-    margin: 7px 0;
+    margin: 2rem 0;
+  }
+  .info h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+    font-size: 1.25rem;
+    font-weight: normal;
+  }
+  .info h3 img {
+    height: 1.2em;
   }
   .info a {
     margin-top: 1em;
+    margin-right: 1em;
     display: inline-block;
   }
 </style>
