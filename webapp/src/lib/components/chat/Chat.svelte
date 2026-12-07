@@ -3,6 +3,7 @@
 
   import ReportMessage from '../report/ReportMessage.svelte';
   import User from '../user/User.svelte';
+  import { pwa, update } from '$lib/pwa/serviceWorker.svelte';
   import { chat, isTrainingChannel, setChannelByName } from '$lib/state/chat.svelte';
   import { api, retrySession, user } from '$lib/state/session.svelte';
   import type { OnlineUser } from '$lib/state/types';
@@ -87,6 +88,12 @@
 </script>
 
 <div class="chat {className}">
+  {#if pwa.updateAvailable}
+    <div class="update" role="status">
+      <span>A new version of Morsechat is ready</span>
+      <Button onclick={update}><Label>reload</Label></Button>
+    </div>
+  {/if}
   {#if offline && !isTrainingChannel()}
     <div class="info">
       <h2>You are offline</h2>
@@ -154,6 +161,20 @@
   .chat {
     background-color: var(--gray-70);
     box-shadow: var(--shadow-1);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .update {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.25rem 0.5rem 0.25rem 1rem;
+    background: var(--blue-gradient);
+    color: var(--gray-50);
+  }
+  .update :global(.mdc-button) {
+    color: var(--gray-50);
   }
 
   .loading :global(.mdc-button),
@@ -165,7 +186,7 @@
   .loading,
   .info {
     display: flex;
-    height: 100%;
+    flex: 1;
     flex-direction: column;
     align-items: center;
     justify-content: center;
@@ -174,7 +195,8 @@
   .chatContent {
     overflow-y: auto;
     overflow-x: hidden;
-    height: 100%;
+    flex: 1;
+    min-height: 0;
     padding: 1rem;
     box-sizing: border-box;
   }

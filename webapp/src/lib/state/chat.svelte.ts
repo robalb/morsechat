@@ -1,6 +1,6 @@
 import { tick, untrack } from 'svelte';
 
-import { checkVersion } from '$lib/pwa/serviceWorker';
+import { checkVersion } from '$lib/pwa/serviceWorker.svelte';
 import { SocketClient } from '$lib/socket/client';
 import type { MessageMorseStatus, WsUser } from '$lib/socket/types';
 import { playMessage, stopPlayback } from '$lib/sound/receiver';

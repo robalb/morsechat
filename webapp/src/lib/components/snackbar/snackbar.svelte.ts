@@ -1,15 +1,9 @@
 export type SnackbarVariant = 'default' | 'error' | 'success' | 'warning' | 'info';
 
-export interface SnackbarAction {
-  label: string;
-  onclick: () => void;
-}
-
 export interface Snack {
   id: number;
   message: string;
   variant: SnackbarVariant;
-  action?: SnackbarAction;
 }
 
 export interface SnackbarOptions {
@@ -18,8 +12,6 @@ export interface SnackbarOptions {
   preventDuplicate?: boolean;
   /** milliseconds before it dismisses itself */
   autoHideDuration?: number;
-  persist?: boolean;
-  action?: SnackbarAction;
 }
 
 const MAX_SNACK = 3;
@@ -42,20 +34,14 @@ const timers = new Map<number, ReturnType<typeof setTimeout>>();
  */
 export function enqueueSnackbar(
   message: string,
-  {
-    variant = 'default',
-    preventDuplicate = false,
-    autoHideDuration = AUTO_HIDE,
-    persist = false,
-    action,
-  }: SnackbarOptions = {}
+  { variant = 'default', preventDuplicate = false, autoHideDuration = AUTO_HIDE }: SnackbarOptions = {}
 ): number {
   if (preventDuplicate && snacks.some((s) => s.message === message)) {
     return -1;
   }
 
   const id = ++nextId;
-  snacks.push({ id, message, variant, action });
+  snacks.push({ id, message, variant });
 
   // notistack keeps `maxSnack` on screen and queues the rest; dropping the
   // oldest instead means the newest message — the one describing what just
@@ -64,12 +50,10 @@ export function enqueueSnackbar(
     closeSnackbar(snacks[0].id);
   }
 
-  if (!persist) {
-    timers.set(
-      id,
-      setTimeout(() => closeSnackbar(id), autoHideDuration)
-    );
-  }
+  timers.set(
+    id,
+    setTimeout(() => closeSnackbar(id), autoHideDuration)
+  );
   return id;
 }
 

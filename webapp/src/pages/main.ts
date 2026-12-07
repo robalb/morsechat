@@ -2,7 +2,7 @@ import { mount } from 'svelte';
 
 import { keyer } from '$lib/morse/keyer.svelte';
 import { chat, sendMorseMessage, setChannelByName } from '$lib/state/chat.svelte';
-import { registerServiceWorker } from '$lib/pwa/serviceWorker';
+import { registerServiceWorker } from '$lib/pwa/serviceWorker.svelte';
 import { api, initSession, user } from '$lib/state/session.svelte';
 import { dialects } from '$lib/utils/dialects';
 

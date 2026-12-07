@@ -9,7 +9,7 @@ import type {
   Settings,
 } from '$lib/api/types';
 import { enqueueSnackbar } from '$lib/components/snackbar/snackbar.svelte';
-import { checkVersion } from '$lib/pwa/serviceWorker';
+import { checkVersion } from '$lib/pwa/serviceWorker.svelte';
 import { frequencyFromCallsign } from '$lib/sound/audio';
 
 import type { ApiState, UserState } from './types';
