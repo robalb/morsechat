@@ -107,7 +107,7 @@
     {/if}
   {/snippet}
 
-  <Header leftContent={headerLeft} bind:authPage />
+  <Header leftContent={headerLeft} channelSelect={!tablet.matches} bind:authPage />
 
   <main>
     {#if desktop.matches}

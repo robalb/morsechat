@@ -9,8 +9,8 @@
   <h3>Morsechat</h3>
   <p>This is an online morsecode chat</p>
   <p>
-    Press the spacebar or the key below to transmit a dot, hold it to transmit a
-    dash
+    Press the spacebar or the key at the bottom of the screen to transmit a dot, hold it to transmit a
+    dash. Combine dots and dashes to transmit messages.
   </p>
   <p>
     Join the discord community for help, or to participate on the development.

@@ -3,6 +3,7 @@
 
   import IconButton from '@smui/icon-button';
 
+  import ChannelSelect from '$lib/components/channel/ChannelSelect.svelte';
   import Icon from '$lib/components/icon/Icon.svelte';
   import User from '../user/User.svelte';
   import { chat } from '$lib/state/chat.svelte';
@@ -41,6 +42,7 @@
 
 <div class="online_container {className}">
   <div class="statusContainer">
+    <ChannelSelect />
     <p
       class="status"
       class:a_1={animationClass}
@@ -90,12 +92,27 @@
     height: 4rem;
     display: flex;
     align-items: center;
+    justify-content: space-between;
+    padding-right: 1rem;
+  }
+  .statusContainer :global(.mdc-notched-outline) {
+    display: none;
+  }
+  .statusContainer :global(.mdc-select__anchor) {
+    height: 36px;
+    border-radius: 4px;
+  }
+  .statusContainer :global(.mdc-select__anchor:hover) {
+    background-color: rgba(255, 255, 255, 0.12);
+  }
+  .statusContainer :global(.mdc-select__anchor:focus-visible) {
+    outline: 1px solid white;
   }
   .online_container hr {
     border: 0;
     border-top: 1px solid rgba(255, 255, 255, 0.1);
     border-bottom: 2px solid rgba(0, 0, 0, 0.5);
-    margin-right: 2rem;
+    margin-right: 1rem;
     margin-top: 0;
     margin-bottom: 1rem;
   }
