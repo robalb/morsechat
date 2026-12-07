@@ -97,11 +97,8 @@
   {#if offline && !isTrainingChannel()}
     <div class="info">
       <h2>You are offline</h2>
-      <p>The training channel works without a connection</p>
-      <Button variant="outlined" onclick={() => setChannelByName('training')}>
-        <Label>go to training</Label>
-      </Button>
-      <Button onclick={retry} disabled={retrying}>
+      <p>You can practice offline, or try again to connect</p>
+      <Button onclick={retry} disabled={retrying} variant="outlined">
         <Label>retry</Label>
       </Button>
     </div>

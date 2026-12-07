@@ -94,9 +94,9 @@ main .grid-key{
     main{
         grid-template-columns:minmax(15rem, 2fr) 1fr 20rem 38rem 1fr 15rem;
         grid-template-areas:
-            ".    . side preview . sheet"
-            "info . side chat . sheet"
-            "info . side key . sheet";
+            ".    . side preview sheet sheet"
+            "info . side chat sheet sheet"
+            "info . side key sheet sheet";
     }
     main .grid-sheet{
         grid-area: sheet;
