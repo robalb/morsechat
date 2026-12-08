@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
@@ -16,7 +16,10 @@ function serviceWorker() {
     apply: 'build',
     enforce: 'post',
     generateBundle(_, bundle) {
-      const files = [...Object.keys(bundle), ...readdirSync(publicDir)].map((name) =>
+      const publicFiles = readdirSync(publicDir, { recursive: true }).filter((name) =>
+        statSync(resolve(publicDir, name)).isFile()
+      );
+      const files = [...Object.keys(bundle), ...publicFiles].map((name) =>
         name === 'index.html' ? '/' : `/${name}`
       );
       const source = readFileSync(resolve(__dirname, 'src/sw.js'), 'utf8')

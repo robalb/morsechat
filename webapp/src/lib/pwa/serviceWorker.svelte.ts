@@ -2,15 +2,17 @@ let registration: ServiceWorkerRegistration | undefined;
 
 export const pwa = $state({ updateAvailable: false });
 
+function watch(worker: ServiceWorker) {
+  worker.addEventListener('statechange', () => {
+    if (worker.state === 'installed' && navigator.serviceWorker.controller) pwa.updateAvailable = true;
+  });
+}
+
 export async function registerServiceWorker() {
   registration = await navigator.serviceWorker.register('/sw.js');
   if (registration.waiting) pwa.updateAvailable = true;
-  registration.addEventListener('updatefound', () => {
-    const worker = registration!.installing!;
-    worker.addEventListener('statechange', () => {
-      if (worker.state === 'installed' && navigator.serviceWorker.controller) pwa.updateAvailable = true;
-    });
-  });
+  if (registration.installing) watch(registration.installing);
+  registration.addEventListener('updatefound', () => watch(registration!.installing!));
 }
 
 export async function checkVersion(version: string) {
