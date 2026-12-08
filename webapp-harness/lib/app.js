@@ -76,7 +76,7 @@ export function recordPreview(page) {
       const text = node.textContent ?? '';
       if (text === last) return;
       last = text;
-      log.push({ t: Date.now(), text, buffer: [...window.morsechat.keyer.buffer] });
+      log.push({ t: Date.now(), text, buffer: [...window.morsechat.keyer.decoder.timings] });
     };
     new MutationObserver(snap).observe(node, { characterData: true, childList: true, subtree: true });
     snap();

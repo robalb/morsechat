@@ -2,40 +2,75 @@ import type { Dialect } from '$lib/utils/dialects';
 
 const DASH = '–';
 
-export interface RenderOptions {
-  wpm: number;
-  dialect: Dialect;
-  readable: boolean;
-  complete: boolean;
+export interface Letter {
+  code: string;
+  char: string;
 }
 
 export function dotLength(wpm: number): number {
   return Math.floor(1200 / Math.min(Math.max(wpm, 1), 200));
 }
 
-function lookup(dialect: Dialect, code: string): string {
-  return Object.hasOwn(dialect.table, code) ? dialect.table[code] : ` ${code} `;
+export abstract class Decoder {
+  timings: number[] = [];
+  letters: Letter[] = [];
+  pending = '';
+
+  abstract down(t: number): void;
+  abstract up(t: number): void;
+  abstract tick(t: number): void;
+  abstract nextDeadline(): number | null;
 }
 
-export function render(buffer: number[], { wpm, dialect, readable, complete }: RenderOptions): string {
-  const dot = dotLength(wpm);
-  let out = '';
-  let letter = '';
+export class FixedWpmDecoder extends Decoder {
+  #dot: number;
+  #dialect: Dialect;
+  #last = 0;
+  #pressed = false;
 
-  buffer.forEach((ms, i) => {
-    if (i % 2 === 0) {
-      letter += ms < 3 * dot ? '.' : '-';
-    } else if (ms >= 3 * dot) {
-      out += (readable ? lookup(dialect, letter) : `${letter} `) + (ms >= 7 * dot ? '  ' : '');
-      letter = '';
-    }
-  });
-
-  if (letter) {
-    if (!readable) out += letter;
-    else if (complete) out += lookup(dialect, letter);
-    else out += ` ${letter}`;
+  constructor(wpm: number, dialect: Dialect) {
+    super();
+    this.#dot = dotLength(wpm);
+    this.#dialect = dialect;
   }
 
+  down(t: number) {
+    this.tick(t);
+    if (this.timings.length) {
+      const gap = t - this.#last;
+      this.timings.push(gap);
+      if (gap >= 7 * this.#dot) this.letters.push({ code: ' ', char: '  ' });
+    }
+    this.#last = t;
+    this.#pressed = true;
+  }
+
+  up(t: number) {
+    if (!this.#pressed) return;
+    const press = t - this.#last;
+    this.timings.push(press);
+    this.pending += press < 3 * this.#dot ? '.' : '-';
+    this.#last = t;
+    this.#pressed = false;
+  }
+
+  tick(t: number) {
+    const deadline = this.nextDeadline();
+    if (deadline === null || t < deadline) return;
+    const { table } = this.#dialect;
+    const char = Object.hasOwn(table, this.pending) ? table[this.pending] : ` ${this.pending} `;
+    this.letters.push({ code: this.pending, char });
+    this.pending = '';
+  }
+
+  nextDeadline(): number | null {
+    return this.#pressed || !this.pending ? null : this.#last + 3 * this.#dot;
+  }
+}
+
+export function render({ letters, pending }: Decoder, readable: boolean): string {
+  const out = readable
+    ? letters.map((letter) => letter.char).join('') + (pending && ` ${pending}`)
+    : [...letters.map((letter) => letter.code), pending].filter(Boolean).join(' ');
   return out.replaceAll('-', DASH);
 }

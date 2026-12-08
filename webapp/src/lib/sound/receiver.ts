@@ -1,4 +1,4 @@
-import { render } from '$lib/morse/decode';
+import { FixedWpmDecoder, render } from '$lib/morse/decode';
 import type { MessageMorse } from '$lib/socket/types';
 import { user } from '$lib/state/session.svelte';
 import { scrollDown } from '$lib/utils/chatDom';
@@ -33,10 +33,10 @@ export function playMessage(
   scrollDown(node);
 
   const buffer = message.message;
+  const decoder = new FixedWpmDecoder(message.wpm, dialect);
   const tone = new Tone(message.frequency || DEFAULT_FREQUENCY, 0);
   const start = Date.now();
   let audible = false;
-  let elapsed = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const stop = () => {
@@ -46,31 +46,32 @@ export function playMessage(
     active.delete(stop);
   };
 
-  const step = (i: number) => {
-    const done = i >= buffer.length;
+  const step = (i: number, t: number) => {
+    if (i > buffer.length) decoder.tick(t);
+    else if (i % 2) decoder.up(t);
+    else decoder.down(t);
+
     audible = allowSound(message.callsign) ?? audible;
-    if (!done && i % 2 === 0 && audible) {
+    if (i < buffer.length && i % 2 === 0 && audible) {
       tone.volume = user.settings.volume_receiver;
       tone.on();
     } else {
       tone.off();
     }
 
-    const options = { wpm: message.wpm, dialect, complete: done };
-    const played = buffer.slice(0, i + 1);
-    morse.innerText = render(played, { ...options, readable: false });
-    text.innerText = render(played, { ...options, readable: true });
+    morse.innerText = render(decoder, false);
+    text.innerText = render(decoder, true);
 
-    if (done) {
+    const next = i < buffer.length ? t + buffer[i] : decoder.nextDeadline();
+    if (next === null) {
       stop();
       return;
     }
-    elapsed += buffer[i];
-    timer = setTimeout(() => step(i + 1), Math.max(0, start + elapsed - Date.now()));
+    timer = setTimeout(() => step(i + 1, next), Math.max(0, start + next - Date.now()));
   };
 
   active.add(stop);
-  step(0);
+  step(0, 0);
 }
 
 export function stopPlayback() {

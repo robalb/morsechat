@@ -1,16 +1,26 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { dotLength, render } from '$lib/morse/decode';
+import { dotLength, FixedWpmDecoder, render } from '$lib/morse/decode';
 import getDialect from '$lib/utils/dialects';
 
 const dialect = getDialect('international');
-const read = (buffer: number[], wpm: number, complete = true) =>
-  render(buffer, { wpm, dialect, readable: true, complete });
-const morse = (buffer: number[], wpm: number) =>
-  render(buffer, { wpm, dialect, readable: false, complete: true });
+const decode = (buffer: number[], wpm: number, complete = true) => {
+  const decoder = new FixedWpmDecoder(wpm, dialect);
+  let t = 0;
+  decoder.down(t);
+  buffer.forEach((ms, i) => {
+    t += ms;
+    if (i % 2) decoder.down(t);
+    else decoder.up(t);
+  });
+  if (complete) decoder.tick(Infinity);
+  return decoder;
+};
+const read = (buffer: number[], wpm: number, complete = true) => render(decode(buffer, wpm, complete), true);
+const morse = (buffer: number[], wpm: number) => render(decode(buffer, wpm), false);
 
-describe('render', () => {
+describe('FixedWpmDecoder', () => {
   test('matches backend/internal/morse/decode_test.go', () => {
     const cases: [number[], number, string][] = [
       [[72], 12, 'e'],
@@ -53,6 +63,17 @@ describe('render', () => {
 
   test('renders morse with letters and words spaced apart', () => {
     assert.equal(morse([60, 180, 180, 420, 60], 20), '. –   .');
+  });
+
+  test('records the timings and completes a letter three dots after the release', () => {
+    const decoder = decode([60, 60, 180], 20, false);
+    assert.deepEqual(decoder.timings, [60, 60, 180]);
+    assert.equal(decoder.nextDeadline(), 480);
+    decoder.tick(479);
+    assert.equal(decoder.pending, '.-');
+    decoder.tick(480);
+    assert.deepEqual(decoder.letters, [{ code: '.-', char: 'a' }]);
+    assert.equal(decoder.nextDeadline(), null);
   });
 
   test('shows an unknown code as itself', () => {

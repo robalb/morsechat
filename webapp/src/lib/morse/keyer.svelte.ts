@@ -2,7 +2,7 @@ import { getSocket, isTrainingChannel, sendMorseMessage } from '$lib/state/chat.
 import { user } from '$lib/state/session.svelte';
 import getDialect from '$lib/utils/dialects';
 
-import { dotLength, render } from './decode';
+import { type Decoder, dotLength, FixedWpmDecoder, render } from './decode';
 import { isIambic, matchAction } from './keybinds';
 
 const TYPING_GUARD = 3;
@@ -13,13 +13,14 @@ type Paddle = 'dot' | 'dash';
 type Timer = ReturnType<typeof setTimeout> | undefined;
 
 class Keyer {
-  buffer = $state<number[]>([]);
+  decoder: Decoder = new FixedWpmDecoder(user.settings.wpm, getDialect(user.settings.dialect));
   keyDown = $state(false);
   progress = $state(0);
+  empty = $state(true);
   tone: { on: () => void; off: () => void } | null = null;
 
-  #letterComplete = $state(false);
-  #lastTime = 0;
+  #morse = $state('');
+  #readable = $state('');
   #paddles: Record<Paddle, boolean> = { dot: false, dash: false };
   #lastElement: Paddle | null = null;
   /** Iambic B paddle memory. A press of the other paddle while an element is
@@ -30,22 +31,13 @@ class Keyer {
   /** the element being sent, tone and space, or null when the keyer is idle */
   #sending: Paddle | null = null;
   #iambicTimer: Timer;
-  #letterTimer: Timer;
+  #deadlineTimer: Timer;
   #releaseTimer: Timer;
   #submitTimer: Timer;
   #animation: number | undefined;
   #countdownStart = 0;
 
-  text = $derived(
-    render(this.buffer, {
-      wpm: user.settings.wpm,
-      dialect: getDialect(user.settings.dialect),
-      readable: user.settings.show_readable,
-      complete: this.#letterComplete,
-    })
-  );
-
-  empty = $derived(this.buffer.length === 0);
+  text = $derived(user.settings.show_readable ? this.#readable : this.#morse);
 
   press(isLeft = true) {
     if (!isIambic(user.settings.key_mode)) {
@@ -108,62 +100,56 @@ class Keyer {
     if (user.settings.key_mode === 'yambic_b' && this.#paddles[other]) this.#memory[other] = true;
     const dot = dotLength(user.settings.wpm);
     const length = element === 'dot' ? dot : 3 * dot;
-    this.#down();
+    const start = Date.now();
+    this.#down(start);
     this.#iambicTimer = setTimeout(() => {
-      this.#up(length);
+      this.#up(start + length);
       this.#iambicTimer = setTimeout(() => this.#iambic(), dot);
     }, length);
   }
 
-  #down() {
+  #down(t = Date.now()) {
     if (this.keyDown) return;
+    if (this.empty) this.reset();
 
-    const now = Date.now();
-    if (this.#lastTime > 0) this.buffer.push(now - this.#lastTime);
-    this.#lastTime = now;
     this.keyDown = true;
-
-    this.#letterComplete = false;
-    clearTimeout(this.#letterTimer);
+    this.decoder.down(t);
     this.#cancelSubmit();
     this.tone?.on();
 
     clearTimeout(this.#releaseTimer);
     this.#releaseTimer = setTimeout(() => this.#up(), MAX_PRESS);
+    this.#update();
   }
 
-  /**
-   * @param sent - the length of the element, when the keyer timed it. That is
-   * what gets recorded, not the time measured around the timer: in Chrome the
-   * two `Date.now()` calls sometimes come out 1 ms short of the timeout, and a
-   * dah exactly three dots long that is recorded 1 ms short reads as a dit,
-   * since presses split at three dots. The gap after it is measured from the
-   * end of the element as sent, so the timer's delay is not lost but lands in
-   * the gap.
-   */
-  #up(sent?: number) {
+  #up(t = Date.now()) {
     if (!this.keyDown) return;
 
-    const shouldAnnounce = this.buffer.length === TYPING_GUARD * 2;
-    const now = Date.now();
-    if (this.#lastTime > 0) {
-      this.buffer.push(sent ?? now - this.#lastTime);
-      this.#lastTime = sent === undefined ? now : this.#lastTime + sent;
-    }
+    const shouldAnnounce = this.decoder.timings.length === TYPING_GUARD * 2;
     this.keyDown = false;
+    this.decoder.up(t);
 
     clearTimeout(this.#releaseTimer);
     this.tone?.off();
 
     if (shouldAnnounce && !isTrainingChannel()) getSocket()?.sendTyping(true);
 
-    clearTimeout(this.#letterTimer);
-    this.#letterTimer = setTimeout(
-      () => (this.#letterComplete = true),
-      3 * dotLength(user.settings.wpm)
-    );
-
+    this.#update();
     this.#scheduleSubmit();
+  }
+
+  #update() {
+    clearTimeout(this.#deadlineTimer);
+    const deadline = this.decoder.nextDeadline();
+    if (deadline !== null) {
+      this.#deadlineTimer = setTimeout(() => {
+        this.decoder.tick(Date.now());
+        this.#update();
+      }, deadline - Date.now());
+    }
+    this.#morse = render(this.decoder, false);
+    this.#readable = render(this.decoder, true);
+    this.empty = this.decoder.timings.length === 0;
   }
 
   #scheduleSubmit() {
@@ -200,7 +186,7 @@ class Keyer {
   }
 
   async #send() {
-    const message = [...this.buffer];
+    const message = this.decoder.timings;
     if (message.length === 0) return;
     this.reset();
     await sendMorseMessage(message);
@@ -213,11 +199,9 @@ class Keyer {
   }
 
   reset() {
-    this.buffer = [];
-    this.#lastTime = 0;
-    this.#letterComplete = false;
-    clearTimeout(this.#letterTimer);
+    this.decoder = new FixedWpmDecoder(user.settings.wpm, getDialect(user.settings.dialect));
     this.#cancelSubmit();
+    this.#update();
   }
 
   listen(): () => void {
