@@ -1,22 +1,53 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { dotLength, FixedWpmDecoder, render } from '$lib/morse/decode';
+import { type Decoder, dotLength, DynamicDecoder, FixedWpmDecoder, render } from '$lib/morse/decode';
 import getDialect from '$lib/utils/dialects';
 
 const dialect = getDialect('international');
-const decode = (buffer: number[], wpm: number, complete = true) => {
-  const decoder = new FixedWpmDecoder(wpm, dialect);
+const feed = <T extends Decoder>(decoder: T, buffer: number[], complete = true, ticks = false) => {
   let t = 0;
   decoder.down(t);
   buffer.forEach((ms, i) => {
     t += ms;
+    for (let at = decoder.nextDeadline(); ticks && at !== null && at <= t; at = decoder.nextDeadline()) {
+      decoder.tick(at);
+    }
     if (i % 2) decoder.down(t);
     else decoder.up(t);
   });
   if (complete) decoder.tick(Infinity);
   return decoder;
 };
+const decode = (buffer: number[], wpm: number, complete = true) =>
+  feed(new FixedWpmDecoder(wpm, dialect), buffer, complete);
+const dynamic = (buffer: number[], complete = true, ticks = false) =>
+  feed(new DynamicDecoder(dialect), buffer, complete, ticks);
+const text = (decoder: Decoder) => render(decoder, true).replace(/\s+/g, ' ').trim();
+
+const codes = Object.fromEntries(Object.entries(dialect.table).map(([code, char]) => [char, code]));
+const key = (message: string, unit: (i: number) => number, switching = 1) => {
+  const timings: number[] = [];
+  message.split(' ').forEach((word) =>
+    [...word].forEach((char, l) =>
+      [...codes[char]].forEach((element, e, code) => {
+        const gap = e ? (element === code[e - 1] ? 1 : switching) : l ? 3 : 7;
+        if (timings.length) timings.push(gap * unit(timings.length));
+        timings.push((element === '.' ? 1 : 3) * unit(timings.length));
+      })
+    )
+  );
+  return timings;
+};
+
+const SOS = [46, 105, 42, 88, 39, 502, 429, 115, 446, 103, 406, 540, 54, 97, 30, 110, 23];
+const FOX = [
+  280, 403, 49, 101, 53, 97, 44, 86, 62, 406, 59, 949, 229, 114, 237, 95, 47, 105, 370, 414, 59, 92, 65, 85,
+  394, 391, 63, 73, 62, 420, 273, 90, 38, 113, 285, 79, 53, 415, 262, 102, 30, 121, 414, 803, 230, 94, 46, 100,
+  46, 85, 54, 413, 62, 93, 261, 86, 46, 449, 342, 121, 309, 102, 357, 295, 55, 88, 317, 99, 345, 404, 317, 102,
+  53, 792, 62, 99, 47, 111, 332, 93, 46, 488, 368, 154, 291, 105, 356, 341, 245, 112, 39, 110, 39, 98, 453,
+];
+const PANGRAM = 'the quick brown fox jumps over the lazy dog';
 const read = (buffer: number[], wpm: number, complete = true) => render(decode(buffer, wpm, complete), true);
 const morse = (buffer: number[], wpm: number) => render(decode(buffer, wpm), false);
 
@@ -25,18 +56,8 @@ describe('FixedWpmDecoder', () => {
     const cases: [number[], number, string][] = [
       [[72], 12, 'e'],
       [[534], 12, 't'],
-      [[46, 105, 42, 88, 39, 502, 429, 115, 446, 103, 406, 540, 54, 97, 30, 110, 23], 17, 's o s'],
-      [
-        [
-          280, 403, 49, 101, 53, 97, 44, 86, 62, 406, 59, 949, 229, 114, 237, 95, 47, 105, 370, 414, 59, 92,
-          65, 85, 394, 391, 63, 73, 62, 420, 273, 90, 38, 113, 285, 79, 53, 415, 262, 102, 30, 121, 414, 803,
-          230, 94, 46, 100, 46, 85, 54, 413, 62, 93, 261, 86, 46, 449, 342, 121, 309, 102, 357, 295, 55, 88,
-          317, 99, 345, 404, 317, 102, 53, 792, 62, 99, 47, 111, 332, 93, 46, 488, 368, 154, 291, 105, 356,
-          341, 245, 112, 39, 110, 39, 98, 453,
-        ],
-        16,
-        'the quick brown fox',
-      ],
+      [SOS, 17, 's o s'],
+      [FOX, 16, 'the quick brown fox'],
       [[], 16, ''],
     ];
     for (const [buffer, wpm, expected] of cases) {
@@ -78,5 +99,52 @@ describe('FixedWpmDecoder', () => {
 
   test('shows an unknown code as itself', () => {
     assert.equal(read(Array(17).fill(60), 20), ' ......... ');
+  });
+});
+
+describe('DynamicDecoder', () => {
+  test('reads the fists in backend/internal/morse/decode_test.go without a speed', () => {
+    assert.equal(text(dynamic(SOS)), 'sos');
+    assert.equal(text(dynamic(FOX)), 'the quick brown fox');
+  });
+
+  test('follows a speed that changes during the message', () => {
+    assert.equal(text(dynamic(key(PANGRAM, (i) => 120 * 0.995 ** i))), PANGRAM);
+    assert.equal(text(dynamic(key(PANGRAM, (i) => 40 * 1.005 ** i))), PANGRAM);
+  });
+
+  test('tells dits from dahs by their length when switching paddles leaves longer gaps', () => {
+    assert.equal(text(dynamic(key(PANGRAM, () => 100, 1.85))), PANGRAM);
+  });
+
+  test('reads the same at any speed', () => {
+    for (const unit of [20, 50, 100, 240, 600]) {
+      assert.equal(text(dynamic(key(PANGRAM, () => unit))), PANGRAM);
+    }
+  });
+
+  test('shows nothing until a gap twice as long as another tells it the speed', () => {
+    const decoder = dynamic([100, 100, 100, 100, 100, 100, 100], false);
+    assert.equal(render(decoder, true), '');
+    assert.equal(decoder.nextDeadline(), 900);
+    decoder.tick(899);
+    assert.equal(render(decoder, true), '');
+    decoder.tick(900);
+    assert.equal(render(decoder, true), 'h');
+  });
+
+  test('shows the letter being keyed once it knows the speed', () => {
+    const decoder = dynamic([100, 100, 100, 300, 300, 100, 100], false);
+    assert.equal(render(decoder, true), 'i –.');
+  });
+
+  test('decides the same whenever it is ticked', () => {
+    const buffer = key(PANGRAM, (i) => 120 * 0.995 ** i);
+    assert.deepEqual(dynamic(buffer, true, true).letters, dynamic(buffer).letters);
+  });
+
+  test('cannot tell a lone press from any other', () => {
+    assert.equal(render(dynamic([100]), true), '');
+    assert.equal(render(dynamic([300]), true), '');
   });
 });

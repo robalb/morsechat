@@ -95,16 +95,13 @@ async function sleepUntil(at) {
   if (wait > 0) await sleep(wait);
 }
 
-async function pressEnded(page, since, length, timeout) {
+async function pressEnded(page, length, timeout) {
   const handle = await page.waitForFunction(
-    (after, previous) => {
-      const render = window.__harnessPreview.find(
-        (entry) => entry.t >= after && entry.buffer.length % 2 === 1 && entry.buffer.length !== previous
-      );
-      return render ? [render.t, render.buffer.length] : false;
+    (previous) => {
+      const { length } = window.morsechat.keyer.decoder.timings;
+      return length % 2 === 1 && length !== previous ? [Date.now(), length] : false;
     },
     { polling: 4, timeout },
-    since,
     length
   );
   return handle.jsonValue();
@@ -132,9 +129,8 @@ export async function performIambic(page, device, letters, dot) {
     for (const [i, paddles] of letter.paddles.entries()) {
       const at = i > 0 ? lastUp + dot / 2 : lastUp === null ? Date.now() : lastUp + letter.gap;
       await sleepUntil(at);
-      const since = Date.now();
       await hold(new Set(paddles), at);
-      [lastUp, length] = await pressEnded(page, i > 0 ? lastUp + 1 : since, length, 4 * dot + 2000);
+      [lastUp, length] = await pressEnded(page, length, 4 * dot + 2000);
     }
     await sleepUntil(lastUp + dot / 2);
     await hold(new Set(), lastUp + dot / 2);

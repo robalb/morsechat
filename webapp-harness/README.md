@@ -55,7 +55,7 @@ All of them are trusted events, so they pass the app's `isTrusted` check.
 | `--mode` | who times the elements |
 | --- | --- |
 | `straight` | the harness. The message becomes a list of press and gap durations (`--wpm`, `--slop`, `--wobble`, `--gap`, `--letter-gap`, `--word-gap`), played on an absolute clock. |
-| `iambic` | the app's keyer. The harness holds paddles and follows the keyer: it waits for each element to show up in the preview before switching paddles, and measures letter gaps from the keyer's last element. `--squeeze` holds both paddles across dit/dah alternations. A mouse or pen cannot squeeze. |
+| `iambic` | the app's keyer. The harness holds paddles and follows the keyer: it waits for the keyer to record each element before switching paddles, and measures letter gaps from the keyer's last element. `--squeeze` holds both paddles across dit/dah alternations. A mouse or pen cannot squeeze. |
 | `iambic-b` | the same, with the keyer in iambic B, which remembers a paddle pressed while the other element is sent. A squeeze therefore lets go one element earlier: both paddles are held only while the next element alternates again. |
 
 `--slop` (default 0.1) keys everything 10% slower than textbook. Without it, a
