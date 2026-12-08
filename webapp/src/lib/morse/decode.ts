@@ -79,6 +79,9 @@ export class FixedWpmDecoder extends Decoder {
   }
 }
 
+const GUESSED_DOT = 100;
+const FORCE_AFTER = 1000;
+
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value) / values.length;
 
 const split = (values: number[]) => {
@@ -87,6 +90,7 @@ const split = (values: number[]) => {
 };
 
 export class DynamicDecoder extends Decoder {
+  #sure = false;
   #dit = 0;
   #dah = 0;
   #gap = 0;
@@ -96,6 +100,7 @@ export class DynamicDecoder extends Decoder {
   #pressed = false;
 
   down(t: number) {
+    this.tick(t);
     if (this.timings.length) this.#push(t - this.#last);
     this.#last = t;
     this.#pressed = true;
@@ -111,42 +116,55 @@ export class DynamicDecoder extends Decoder {
   tick(t: number) {
     const deadline = this.nextDeadline();
     if (deadline === null || t < deadline) return;
-    if (this.#gap) {
-      this.commit();
-      return;
+    if (!this.#sure) {
+      this.#sure = 2 * Math.min(...this.#gaps()) <= FORCE_AFTER;
+      this.#learn();
     }
-    this.#learn();
-    this.tick(t);
+    this.commit();
   }
 
   nextDeadline(): number | null {
-    if (this.#pressed) return null;
-    if (this.#gap) return this.pending ? this.#last + (this.#gap + this.#letterGap) / 2 : null;
-    const gaps = this.#gaps();
-    return gaps.length ? this.#last + 2 * Math.min(...gaps) : null;
+    if (this.#pressed || !this.pending) return null;
+    if (this.#sure) return this.#last + (this.#gap + this.#letterGap) / 2;
+    return this.#last + Math.min(FORCE_AFTER, 2 * Math.min(...this.#gaps()));
   }
 
   #gaps() {
-    return this.timings.filter((_, i) => i % 2);
+    return this.timings.filter((ms, i) => i % 2 && ms < FORCE_AFTER);
   }
 
   #push(ms: number) {
     this.timings.push(ms);
-    if (this.#gap) {
+    if (this.#sure) {
       this.#process();
       return;
     }
     const gaps = this.#gaps();
-    if (Math.max(...gaps) > 2 * Math.min(...gaps)) this.#learn();
+    if (Math.max(...gaps) > 2 * Math.min(...gaps)) {
+      this.#sure = true;
+      this.#learn();
+      return;
+    }
+    this.#estimate();
+    this.pending = this.timings
+      .filter((_, i) => i >= this.#done && i % 2 === 0)
+      .map((press) => (2 * press >= this.#dit + this.#dah ? '-' : '.'))
+      .join('');
+  }
+
+  #estimate() {
+    const [gaps, letterGaps] = split(this.#gaps());
+    const [dits, dahs] = split(this.timings.filter((_, i) => i % 2 === 0));
+    this.#gap = gaps.length ? mean(gaps) : GUESSED_DOT;
+    if (!this.#sure && dahs.length && !letterGaps.length) this.#gap = mean(dahs) / 3;
+    this.#letterGap = letterGaps.length ? mean(letterGaps) : 3 * this.#gap;
+    this.#dit = dahs.length ? mean(dits) : this.#gap;
+    this.#dah = dahs.length ? mean(dahs) : 3 * this.#gap;
   }
 
   #learn() {
-    const [gaps, letterGaps] = split(this.#gaps());
-    this.#gap = Math.max(1, mean(gaps));
-    this.#letterGap = letterGaps.length ? mean(letterGaps) : 3 * this.#gap;
-    const [dits, dahs] = split(this.timings.filter((_, i) => i % 2 === 0));
-    this.#dit = dahs.length ? mean(dits) : this.#gap;
-    this.#dah = dahs.length ? mean(dahs) : 3 * this.#gap;
+    this.#estimate();
+    this.pending = '';
     this.#process();
   }
 

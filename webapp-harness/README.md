@@ -119,6 +119,7 @@ Every render is classified against the one before it:
 | `resolve` | that letter was replaced by the character it decodes to |
 | `append` | text was added after what was already there |
 | `clear` | the preview emptied: the message was sent or cancelled |
+| `guess` | a dit or dah of the letter being keyed was replaced: the decoder revised a guess. Not jitter |
 | `rewrite` | **jitter**: text already on screen changed or disappeared |
 
 In the text view the letter being keyed is the trailing run of dots and dashes,

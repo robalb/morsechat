@@ -104,7 +104,7 @@ describe('FixedWpmDecoder', () => {
 
 describe('DynamicDecoder', () => {
   test('reads the fists in backend/internal/morse/decode_test.go without a speed', () => {
-    assert.equal(text(dynamic(SOS)), 'sos');
+    assert.equal(text(dynamic(SOS)), 's o s');
     assert.equal(text(dynamic(FOX)), 'the quick brown fox');
   });
 
@@ -123,14 +123,24 @@ describe('DynamicDecoder', () => {
     }
   });
 
-  test('shows nothing until a gap twice as long as another tells it the speed', () => {
+  test('guesses dits and dahs until a gap twice as long as another tells it the speed', () => {
     const decoder = dynamic([100, 100, 100, 100, 100, 100, 100], false);
-    assert.equal(render(decoder, true), '');
+    assert.equal(render(decoder, true), ' ....');
     assert.equal(decoder.nextDeadline(), 900);
     decoder.tick(899);
-    assert.equal(render(decoder, true), '');
+    assert.equal(render(decoder, true), ' ....');
     decoder.tick(900);
     assert.equal(render(decoder, true), 'h');
+  });
+
+  test('changes a guess when the next element shows the speed', () => {
+    const decoder = new DynamicDecoder(dialect);
+    decoder.down(0);
+    decoder.up(144);
+    assert.equal(decoder.pending, '.');
+    decoder.down(192);
+    decoder.up(240);
+    assert.equal(decoder.pending, '-.');
   });
 
   test('shows the letter being keyed once it knows the speed', () => {
@@ -143,8 +153,18 @@ describe('DynamicDecoder', () => {
     assert.deepEqual(dynamic(buffer, true, true).letters, dynamic(buffer).letters);
   });
 
-  test('cannot tell a lone press from any other', () => {
-    assert.equal(render(dynamic([100]), true), '');
-    assert.equal(render(dynamic([300]), true), '');
+  test('commits its guess for a lone press after a second of silence', () => {
+    const decoder = dynamic([100], false);
+    assert.equal(decoder.nextDeadline(), 1100);
+    decoder.tick(1099);
+    assert.equal(render(decoder, true), ' .');
+    decoder.tick(1100);
+    assert.equal(render(decoder, true), 'e');
+    assert.equal(text(dynamic([300])), 't');
+    assert.equal(text(dynamic([100, 700, 300])), 'e t');
+  });
+
+  test('still learns the speed after a forced guess', () => {
+    assert.equal(text(dynamic([100, 1500, ...key('hello', () => 60)])), 'e hello');
   });
 });

@@ -30,6 +30,7 @@ function transition(prev, next, readable) {
     return { kind: 'append', added };
   }
   if (b.pending.startsWith(a.pending)) return { kind: 'grow', pending: b.pending };
+  if (b.pending) return { kind: 'guess', lost: a.pending, added: b.pending };
   return { kind: 'rewrite', lost: a.pending, added: b.pending };
 }
 
@@ -86,6 +87,7 @@ export function analyzeTrack({ renders, readable, expected }, { inputs = [], dot
   return {
     steps,
     rewrites: steps.filter((step) => step.kind === 'rewrite'),
+    guesses: steps.filter((step) => step.kind === 'guess').length,
     clears: steps.filter((step) => step.kind === 'clear').length,
     earlyClears: steps.filter((step) => step.kind === 'clear' && step.t < lastInput).length,
     final,
@@ -140,6 +142,9 @@ export function describeTrack(name, analysis) {
   }
   if (analysis.earlyClears) {
     lines.push(`  ${''.padEnd(9)} ✗ cleared ${analysis.earlyClears}× while keying: the auto-send countdown fired mid-message`);
+  }
+  if (analysis.guesses) {
+    lines.push(`  ${''.padEnd(9)} ${analysis.guesses} guessed dit/dah(s) changed before the letter resolved`);
   }
   if (analysis.rewrites.length === 0) {
     lines.push(`  ${''.padEnd(9)} jitter: none`);
@@ -204,6 +209,7 @@ export function timeline(inputs, steps, dot, field = 'text') {
       grow: () => '',
       resolve: () => `${JSON.stringify(step.code)} → ${JSON.stringify(step.as)}`,
       append: () => `+${JSON.stringify(step.added)}`,
+      guess: () => `${JSON.stringify(step.lost)} → ${JSON.stringify(step.added)}`,
       rewrite: () => `JITTER lost ${JSON.stringify(step.lost)} added ${JSON.stringify(step.added)}`,
       clear: () => '',
       empty: () => '',

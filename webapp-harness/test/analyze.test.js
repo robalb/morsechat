@@ -27,6 +27,11 @@ test('a pending letter that vanishes without resolving is a rewrite', () => {
   assert.deepEqual(kinds(['he', 'he .', 'he']), ['append', 'grow', 'rewrite']);
 });
 
+test('a guessed dit or dah that changes before its letter resolves is a guess, not jitter', () => {
+  assert.deepEqual(kinds(['', ' .', ' –', ' –.', 'n']), ['empty', 'grow', 'guess', 'grow', 'resolve']);
+  assert.deepEqual(kinds(['.', '–', '–.'], false), ['grow', 'guess', 'grow']);
+});
+
 test('the morse view only ever appends', () => {
   assert.deepEqual(kinds(['.', '..', '.. ', '.. –', '. –'], false), [
     'grow', 'grow', 'append', 'grow', 'rewrite',
