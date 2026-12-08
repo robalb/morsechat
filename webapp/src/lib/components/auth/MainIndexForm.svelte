@@ -16,7 +16,7 @@
     </p>
     <p>
       Press space or the key at the bottom of the page to transmit a dot, hold it
-      to transmit a dash
+      longer to transmit a dash
     </p>
   </div>
 

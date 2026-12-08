@@ -10,12 +10,12 @@
   <h3><img src={logoUrl} alt="" />Morsechat</h3>
   <p>This is an online morsecode chat</p>
   <p>
-    Press the spacebar or the key at the bottom of the screen to transmit a dot, hold it to transmit a
-    dash. <br/>
-		Combine dots and dashes to transmit messages.
+    Press the spacebar or the key at the bottom of the screen to transmit a dot, hold it longer
+	to transmit a dash. <br/>
+	Combine dots and dashes to create messages.
   </p>
   <p>
-    Join the discord community for help, or to participate on the development.
+    Join the discord community for help, or to participate in the development.
   </p>
   <a href="https://discord.gg/XtK8GPyNq" title="discord">
     <img src={discordUrl} alt="discord" />

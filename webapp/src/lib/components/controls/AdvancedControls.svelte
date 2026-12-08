@@ -9,18 +9,16 @@
 
   let { class: className = '' }: { class?: string } = $props();
 
-  /** what each mode does, in the note under the radios */
   const modeDescriptions: Record<KeyMode, string> = {
     straight:
-      'You type with one key. Press it for a dit, hold it longer for a dah.' +
-      'The letters you type are detected only if you type exactly at the speed you set with the WMP (words per minute) slider',
+	  'Straight mode is the simplest form of Morse code keying, where each press and release of the key directly controls the transmission of a tone. '+
+      'The letters you type are detected only if you type exactly at the speed you set in the WMP (words per minute) slider',
     yambic:
-      'You type with two paddles, one for dits and one for dahs. The speed at which the paddles' +
-      'repeat can be set with the WPM (words per minute) slider',
+	  'Iambic A mode uses two keys (paddles), one for dots and one for dashes. Holding both paddles automatically alternates between dots and dashes. '+
+      'The speed at which the paddles repeat can be set with the WPM (words per minute) slider.',
     yambic_b:
-      'Like iambic A, but a tap of the other paddle while the keyer is sending is remembered: ' +
-      'that element is sent next even if the paddle was already released, and releasing both ' +
-      'paddles during a squeeze sends one more alternating element.',
+	  'Iambic B mode is similar to Iambic A. It also uses two paddles and automatically alternates between dots and dashes when both are held. '+
+	  'However, releasing both paddles after a squeeze automatically sends an additional opposite element.',
   };
 
   let modeDescription = $derived(modeDescriptions[user.settings.key_mode]);
