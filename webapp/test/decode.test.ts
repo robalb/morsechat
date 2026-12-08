@@ -117,6 +117,12 @@ describe('DynamicDecoder', () => {
     assert.equal(text(dynamic(key(PANGRAM, () => 100, 1.85))), PANGRAM);
   });
 
+  test('reads dahs after one held far too long', () => {
+    const buffer = key('hello world', () => 100);
+    buffer[buffer.indexOf(300, 10)] = 1400;
+    assert.equal(text(dynamic(buffer)), 'hello world');
+  });
+
   test('reads the same at any speed', () => {
     for (const unit of [20, 50, 100, 240, 600]) {
       assert.equal(text(dynamic(key(PANGRAM, () => unit))), PANGRAM);

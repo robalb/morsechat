@@ -148,8 +148,12 @@ export class DynamicDecoder extends Decoder {
     this.#estimate();
     this.pending = this.timings
       .filter((_, i) => i >= this.#done && i % 2 === 0)
-      .map((press) => (2 * press >= this.#dit + this.#dah ? '-' : '.'))
+      .map((press) => (this.#dash(press) ? '-' : '.'))
       .join('');
+  }
+
+  #dash(ms: number) {
+    return 2 * ms >= this.#dit + Math.min(this.#dah, 4 * this.#dit);
   }
 
   #estimate() {
@@ -172,7 +176,7 @@ export class DynamicDecoder extends Decoder {
     for (; this.#done < this.timings.length; this.#done++) {
       const ms = this.timings[this.#done];
       if (this.#done % 2 === 0) {
-        const dash = 2 * ms >= this.#dit + this.#dah;
+        const dash = this.#dash(ms);
         this.pending += dash ? '-' : '.';
         if (dash) this.#dah += (ms - this.#dah) / 4;
         else this.#dit += (ms - this.#dit) / 4;
