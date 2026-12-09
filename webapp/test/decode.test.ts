@@ -173,4 +173,24 @@ describe('DynamicDecoder', () => {
   test('still learns the speed after a forced guess', () => {
     assert.equal(text(dynamic([100, 1500, ...key('hello', () => 60)])), 'e hello');
   });
+
+  test('learns the speed again when the keying gets much slower', () => {
+    const buffer = [...key('cq cq de k1abc', () => 50), 7 * 150, ...key(PANGRAM, () => 150)];
+    assert.match(text(dynamic(buffer)), /^cq cq de k1abc .* brown fox jumps over the lazy dog$/);
+  });
+
+  test('learns the speed again when the keying gets much faster', () => {
+    const buffer = [...key('cq cq de k1abc', () => 100), 7 * 50, ...key(PANGRAM, () => 50)];
+    assert.match(text(dynamic(buffer)), /^cq cq de k1abc ?the quick brown fox jumps over the lazy dog$/);
+  });
+
+  test('learns letters spaced far apart from the gaps between words', () => {
+    const buffer = key(`cq cq de k1abc ${PANGRAM}`, () => 67).map((ms, i) => (i % 2 && ms > 67 ? 3.1 * ms : ms));
+    assert.match(text(dynamic(buffer, true, true)), /^c ?q ?c ?q de k1abc the quick brown fox jumps over the lazy dog$/);
+  });
+
+  test('keeps the speed when one dah among e and t is held too long', () => {
+    const buffer = [...key('cq de k1abc ee', () => 100), 700, 600, 300, 300, 700, ...key('ee tt e t e', () => 100)];
+    assert.equal(text(dynamic(buffer, true, true)), 'cq de k1abc ee tt ee tt e t e');
+  });
 });
