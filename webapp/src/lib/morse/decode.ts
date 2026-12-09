@@ -104,7 +104,6 @@ export class DynamicDecoder extends Decoder {
   #run = 0;
   #overlong = -1;
   #overlongs = 0;
-  #letterGapGuessed = false;
 
   down(t: number) {
     this.tick(t);
@@ -123,18 +122,13 @@ export class DynamicDecoder extends Decoder {
   tick(t: number) {
     const deadline = this.nextDeadline();
     if (deadline === null || t < deadline) return;
-    if (!this.#sure) {
-      this.#sure = 2 * Math.min(...this.#gaps()) <= FORCE_AFTER;
-      this.#letterGapGuessed = this.#sure;
-      this.#learn();
-    }
+    if (!this.#sure) this.#learn();
     this.#commit();
   }
 
   nextDeadline(): number | null {
     if (this.#pressed || !this.pending) return null;
-    if (this.#sure) return this.#last + (this.#gap + this.#letterGap) / 2;
-    return this.#last + Math.min(FORCE_AFTER, 2 * Math.min(...this.#gaps()));
+    return this.#last + (this.#sure ? (this.#gap + this.#letterGap) / 2 : FORCE_AFTER);
   }
 
   #gaps(timings = this.timings) {
@@ -147,16 +141,18 @@ export class DynamicDecoder extends Decoder {
       this.#process();
       return;
     }
-    if (spread(this.#gaps())) {
+    if (this.#estimate(this.timings) && this.timings.length % 2 === 0) {
       this.#sure = true;
+      this.letters = [];
+      this.#done = 0;
       this.#learn();
       return;
     }
-    this.#estimate(this.timings);
     this.pending = this.timings
-      .filter((_, i) => i >= this.#done && i % 2 === 0)
-      .map((press) => (this.#dash(press) ? '-' : '.'))
-      .join('');
+      .slice(this.#done)
+      .map((ms, i) => ((this.#done + i) % 2 ? (2 * ms < this.#gap + this.#letterGap ? '' : ' ') : this.#dash(ms) ? '-' : '.'))
+      .join('')
+      .trim();
   }
 
   #dash(ms: number) {
@@ -164,13 +160,18 @@ export class DynamicDecoder extends Decoder {
   }
 
   #estimate(timings: number[]) {
-    const [gaps, letterGaps] = split(this.#gaps(timings));
+    const [gaps, long] = split(timings.filter((_, i) => i % 2));
     const [dits, dahs] = split(timings.filter((_, i) => i % 2 === 0));
     this.#gap = gaps.length ? mean(gaps) : GUESSED_DOT;
-    if (!this.#sure && dahs.length && !letterGaps.length) this.#gap = mean(dahs) / 3;
-    this.#letterGap = letterGaps.length ? mean(letterGaps) : 3 * this.#gap;
+    if (!this.#sure && dahs.length && !long.length) this.#gap = mean(dahs) / 3;
     this.#dit = dahs.length ? mean(dits) : this.#gap;
     this.#dah = dahs.length ? mean(dahs) : 3 * this.#gap;
+    const guess = this.#dit + 2 * this.#gap;
+    const [wide, words] = split(long);
+    const standard = long.filter((ms) => 2 * ms < 3 * guess);
+    const farnsworth = !standard.length && words.length > 1 && wide.length > words.length;
+    this.#letterGap = farnsworth ? mean(wide) : mean([guess, ...standard]);
+    return (standard.length > 0 || farnsworth) && dahs.length > 0;
   }
 
   #learn() {
@@ -218,17 +219,8 @@ export class DynamicDecoder extends Decoder {
           this.#run = this.#done + 1;
           this.#overlongs = 0;
         }
-        if (3 * ms < 5 * this.#letterGap) {
-          this.#letterGap += (ms - this.#letterGap) / 4;
-          this.#letterGapGuessed = false;
-        } else {
-          this.space();
-          const [letterGaps, wordGaps] = split(split(this.timings.filter((_, i) => i % 2))[1]);
-          if (this.#letterGapGuessed && wordGaps.length > 1) {
-            this.#letterGap = mean(letterGaps);
-            this.#letterGapGuessed = false;
-          }
-        }
+        if (3 * ms >= 5 * this.#letterGap) this.space();
+        else this.#letterGap += (ms - this.#letterGap) / 4;
       }
     }
   }

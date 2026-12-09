@@ -129,14 +129,29 @@ describe('DynamicDecoder', () => {
     }
   });
 
-  test('guesses dits and dahs until a gap twice as long as another tells it the speed', () => {
+  test('shows dits and dahs for up to a second while it does not know the speed', () => {
     const decoder = dynamic([100, 100, 100, 100, 100, 100, 100], false);
     assert.equal(render(decoder, true), ' ....');
-    assert.equal(decoder.nextDeadline(), 900);
-    decoder.tick(899);
+    assert.equal(decoder.nextDeadline(), 1700);
+    decoder.tick(1699);
     assert.equal(render(decoder, true), ' ....');
-    decoder.tick(900);
+    decoder.tick(1700);
     assert.equal(render(decoder, true), 'h');
+  });
+
+  test('spaces the letters it shows as dits and dahs', () => {
+    assert.equal(render(dynamic(key('hi', () => 100), false), true), ' .... ..');
+  });
+
+  test('waits for a dah before reading the dits of a heavy fist', () => {
+    const buffer = key('hi de k1abc', () => 100).map((ms, i) => (i % 2 ? ms - 45 : ms + 45));
+    assert.equal(text(dynamic(buffer, true, true)), 'hi de k1abc');
+  });
+
+  test('reads a first word made only of e and t', () => {
+    for (const start of ['e', 't', 'ee', 'tt', 'e e', 'eee']) {
+      assert.equal(text(dynamic(key(`${start} de k1abc`, () => 100), true, true)), `${start} de k1abc`);
+    }
   });
 
   test('changes a guess when the next element shows the speed', () => {
@@ -186,7 +201,20 @@ describe('DynamicDecoder', () => {
 
   test('learns letters spaced far apart from the gaps between words', () => {
     const buffer = key(`cq cq de k1abc ${PANGRAM}`, () => 67).map((ms, i) => (i % 2 && ms > 67 ? 3.1 * ms : ms));
-    assert.match(text(dynamic(buffer, true, true)), /^c ?q ?c ?q de k1abc the quick brown fox jumps over the lazy dog$/);
+    assert.equal(text(dynamic(buffer, true, true)), `cq cq de k1abc ${PANGRAM}`);
+  });
+
+  test('rewrites the letters it guessed once it learns how far apart they are', () => {
+    const buffer = key('cq cq de', () => 67).map((ms, i) => (i % 2 && ms > 67 ? 3.1 * ms : ms));
+    assert.equal(text(dynamic(buffer.slice(0, 37), false, true)), 'c q c q –..');
+    assert.equal(text(dynamic(buffer, true, true)), 'cq cq de');
+  });
+
+  test('does not take thinking pauses for the gaps between words of letters spaced far apart', () => {
+    const buffer = key('i c u r ok', () => 100);
+    buffer[11] = 1500;
+    buffer[17] = 2000;
+    assert.equal(text(dynamic(buffer, true, true)), 'i c u r ok');
   });
 
   test('keeps the speed when one dah among e and t is held too long', () => {
