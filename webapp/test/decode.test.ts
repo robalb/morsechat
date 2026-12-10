@@ -283,8 +283,14 @@ describe('BeamDecoder', () => {
   });
 
   test('reads a first word made only of e and t', () => {
-    for (const start of ['e', 't', 'ee', 'tt', 'et', 'te', 'e e']) {
+    for (const start of ['e', 't', 'ee', 'tt', 'et', 'te', 'e e', 'eee', 'eeee', 'ttt']) {
       assert.equal(text(beam(key(`${start} de k1abc`, () => 100), true, true)), `${start} de k1abc`);
+    }
+  });
+
+  test('reads the message after a fumbled start', () => {
+    for (const fumble of [[30, 30, 30, 30, 30, 30, 30], key('hi', () => 45)]) {
+      assert.match(text(beam([...fumble, 800, ...key('cq de k1abc', () => 100)], true, true)), /^\S+ cq de k1abc$/);
     }
   });
 

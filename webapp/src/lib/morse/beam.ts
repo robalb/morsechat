@@ -4,6 +4,7 @@ import { Decoder, type Letter } from './decode';
 
 const BEAM = 50;
 const MARGIN = 3;
+const REWRITE = 6;
 const SAME = 0.1;
 const UNLIKELY = -8;
 const JUMP = -8;
@@ -34,6 +35,7 @@ const same = (a: Reading, b: Reading) =>
 
 export class BeamDecoder extends Decoder {
   #beam: Reading[] = [{ letters: [], code: '', means: [], seen: [0, 0, 0, 0], score: 0 }];
+  #free = this.#beam;
   #prefixes: Set<string>;
   #committed = 0;
   #forced = 0;
@@ -65,6 +67,7 @@ export class BeamDecoder extends Decoder {
     if (deadline === null || t < deadline) return;
     this.#beam = this.#beam.map((reading) => this.#close(reading)).sort((a, b) => b.score - a.score);
     if (t - this.#last >= FORCE_AFTER) {
+      this.#free = this.#free.map((reading) => this.#close(reading)).sort((a, b) => b.score - a.score);
       this.#forced = this.timings.length;
       this.#guess = this.#beam[0].letters;
     }
@@ -86,13 +89,19 @@ export class BeamDecoder extends Decoder {
   #push(ms: number) {
     const gap = this.timings.length % 2 === 1;
     this.timings.push(ms);
-    const next = this.#beam.flatMap((r) => (gap ? this.#gap(r, ms) : this.#press(r, ms))).sort((a, b) => b.score - a.score);
-    this.#beam = [];
-    for (const r of next) {
-      if (this.#beam.length === BEAM) break;
-      if (!this.#beam.some((kept) => same(kept, r))) this.#beam.push(r);
-    }
+    this.#beam = this.#extend(this.#beam, ms, gap);
+    this.#free = this.#extend(this.#free, ms, gap);
     this.#settle();
+  }
+
+  #extend(beam: Reading[], ms: number, gap: boolean) {
+    const next = beam.flatMap((r) => (gap ? this.#gap(r, ms) : this.#press(r, ms))).sort((a, b) => b.score - a.score);
+    const kept: Reading[] = [];
+    for (const r of next) {
+      if (kept.length === BEAM) break;
+      if (!kept.some((k) => same(k, r))) kept.push(r);
+    }
+    return kept;
   }
 
   #press(r: Reading, ms: number) {
@@ -156,6 +165,12 @@ export class BeamDecoder extends Decoder {
   }
 
   #settle() {
+    const [fresh] = this.#free;
+    if (fresh.seen.every((n) => n) && this.#close(fresh).score > this.#close(this.#beam[0]).score + REWRITE) {
+      this.#beam = this.#free;
+      this.#committed = 0;
+      this.#forced = 0;
+    }
     const [best] = this.#beam;
     const sure = plain(best);
     const plausible = this.#plausible().map(plain);
