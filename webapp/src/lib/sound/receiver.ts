@@ -1,4 +1,5 @@
-import { DynamicDecoder, render } from '$lib/morse/decode';
+import { BeamDecoder } from '$lib/morse/beam';
+import { render } from '$lib/morse/decode';
 import type { MessageMorse } from '$lib/socket/types';
 import { user } from '$lib/state/session.svelte';
 import { scrollDown } from '$lib/utils/chatDom';
@@ -33,7 +34,7 @@ export function playMessage(
   scrollDown(node);
 
   const buffer = message.message;
-  const decoder = new DynamicDecoder(dialect);
+  const decoder = new BeamDecoder(dialect);
   const tone = new Tone(message.frequency || DEFAULT_FREQUENCY, 0);
   const start = Date.now();
   let audible = false;

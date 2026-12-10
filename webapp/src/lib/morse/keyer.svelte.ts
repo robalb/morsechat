@@ -2,7 +2,8 @@ import { getSocket, isTrainingChannel, sendMorseMessage } from '$lib/state/chat.
 import { user } from '$lib/state/session.svelte';
 import getDialect from '$lib/utils/dialects';
 
-import { type Decoder, dotLength, DynamicDecoder, render } from './decode';
+import { BeamDecoder } from './beam';
+import { type Decoder, dotLength, render } from './decode';
 import { isIambic, matchAction } from './keybinds';
 
 const TYPING_GUARD = 3;
@@ -13,7 +14,7 @@ type Paddle = 'dot' | 'dash';
 type Timer = ReturnType<typeof setTimeout> | undefined;
 
 class Keyer {
-  decoder: Decoder = new DynamicDecoder(getDialect(user.settings.dialect));
+  decoder: Decoder = new BeamDecoder(getDialect(user.settings.dialect));
   keyDown = $state(false);
   progress = $state(0);
   empty = $state(true);
@@ -199,7 +200,7 @@ class Keyer {
   }
 
   reset() {
-    this.decoder = new DynamicDecoder(getDialect(user.settings.dialect));
+    this.decoder = new BeamDecoder(getDialect(user.settings.dialect));
     this.#cancelSubmit();
     this.#update();
   }

@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
+import { BeamDecoder } from '$lib/morse/beam';
 import { type Decoder, dotLength, DynamicDecoder, FixedWpmDecoder, render } from '$lib/morse/decode';
 import getDialect from '$lib/utils/dialects';
+
+import { jsonl, recordings } from './corpus/corpus';
 
 const dialect = getDialect('international');
 const feed = <T extends Decoder>(decoder: T, buffer: number[], complete = true, ticks = false) => {
@@ -23,6 +26,8 @@ const decode = (buffer: number[], wpm: number, complete = true) =>
   feed(new FixedWpmDecoder(wpm, dialect), buffer, complete);
 const dynamic = (buffer: number[], complete = true, ticks = false) =>
   feed(new DynamicDecoder(dialect), buffer, complete, ticks);
+const beam = (buffer: number[], complete = true, ticks = false) =>
+  feed(new BeamDecoder(dialect), buffer, complete, ticks);
 const text = (decoder: Decoder) => render(decoder, true).replace(/\s+/g, ' ').trim();
 
 const codes = Object.fromEntries(Object.entries(dialect.table).map(([code, char]) => [char, code]));
@@ -220,5 +225,109 @@ describe('DynamicDecoder', () => {
   test('keeps the speed when one dah among e and t is held too long', () => {
     const buffer = [...key('cq de k1abc ee', () => 100), 700, 600, 300, 300, 700, ...key('ee tt e t e', () => 100)];
     assert.equal(text(dynamic(buffer, true, true)), 'cq de k1abc ee tt ee tt e t e');
+  });
+});
+
+describe('BeamDecoder', () => {
+  test('reads every clean message of the corpus', () => {
+    for (const sample of jsonl('synthetic.jsonl').filter((s) => s.tier === 'clean')) {
+      assert.equal(text(beam(sample.timings, true, true)), sample.text);
+    }
+  });
+
+  test('reads the letters of every real recording', () => {
+    for (const recording of recordings) {
+      assert.equal(text(beam(recording.timings, true, true)).replace(/ /g, ''), recording.text.replace(/ /g, ''));
+    }
+  });
+
+  test('reads the fists in backend/internal/morse/decode_test.go without a speed', () => {
+    assert.match(text(beam(SOS)), /^s ?o ?s$/);
+    assert.equal(text(beam(FOX)), 'the quick brown fox');
+  });
+
+  test('follows a speed that changes during the message', () => {
+    assert.equal(text(beam(key(PANGRAM, (i) => 120 * 0.995 ** i))), PANGRAM);
+    assert.equal(text(beam(key(PANGRAM, (i) => 40 * 1.005 ** i))), PANGRAM);
+  });
+
+  test('tells dits from dahs by their length when switching paddles leaves longer gaps', () => {
+    assert.equal(text(beam(key(PANGRAM, () => 100, 1.7))), PANGRAM);
+  });
+
+  test('reads dahs after one held far too long', () => {
+    const buffer = key('hello world', () => 100);
+    buffer[buffer.indexOf(300, 10)] = 1400;
+    assert.equal(text(beam(buffer)), 'hello world');
+  });
+
+  test('reads the same at any speed a human keys dits at', () => {
+    for (const unit of [20, 50, 100, 240]) {
+      assert.equal(text(beam(key(PANGRAM, () => unit))), PANGRAM);
+    }
+  });
+
+  test('shows dits and dahs for up to a second while it does not know the speed', () => {
+    const decoder = beam([100, 100, 100, 100, 100, 100, 100], false);
+    assert.equal(render(decoder, true), ' ....');
+    assert.equal(decoder.nextDeadline(), 1700);
+    decoder.tick(1699);
+    assert.equal(render(decoder, true), ' ....');
+    decoder.tick(1700);
+    assert.equal(render(decoder, true), 'h');
+  });
+
+  test('waits for a dah before reading the dits of a heavy fist', () => {
+    const buffer = key('hi de k1abc', () => 100).map((ms, i) => (i % 2 ? ms - 45 : ms + 45));
+    assert.equal(text(beam(buffer, true, true)), 'hi de k1abc');
+  });
+
+  test('reads a first word made only of e and t', () => {
+    for (const start of ['e', 't', 'ee', 'tt', 'et', 'te', 'e e']) {
+      assert.equal(text(beam(key(`${start} de k1abc`, () => 100), true, true)), `${start} de k1abc`);
+    }
+  });
+
+  test('decides the same whenever it is ticked', () => {
+    const buffer = key(PANGRAM, (i) => 120 * 0.995 ** i);
+    assert.deepEqual(beam(buffer, true, true).letters, beam(buffer).letters);
+  });
+
+  test('commits its guess for a lone press after a second of silence', () => {
+    const decoder = beam([100], false);
+    assert.equal(decoder.nextDeadline(), 1100);
+    decoder.tick(1100);
+    assert.equal(render(decoder, true), 'e');
+    assert.equal(text(beam([300])), 't');
+  });
+
+  test('learns the speed again when the keying gets much slower', () => {
+    for (const [from, to] of [[50, 150], [40, 240]]) {
+      const buffer = [...key('cq cq de k1abc', () => from), 7 * to, ...key(PANGRAM, () => to)];
+      assert.equal(text(beam(buffer, true, true)), `cq cq de k1abc ${PANGRAM}`);
+    }
+  });
+
+  test('recovers within a few letters when the keying gets twice as fast', () => {
+    const buffer = [...key('cq cq de k1abc', () => 100), 7 * 50, ...key(PANGRAM, () => 50)];
+    assert.match(text(beam(buffer, true, true)), /^cq cq de k1abc.*quick brown fox jumps over the lazy dog$/);
+  });
+
+  test('learns letters spaced far apart from the gaps between words', () => {
+    const buffer = key(`cq cq de k1abc ${PANGRAM}`, () => 67).map((ms, i) => (i % 2 && ms > 67 ? 3.1 * ms : ms));
+    assert.equal(text(beam(buffer, true, true)), `cq cq de k1abc ${PANGRAM}`);
+  });
+
+  test('does not take thinking pauses for the gaps between words of letters spaced far apart', () => {
+    const buffer = key('i c u r ok', () => 100);
+    buffer[11] = 1500;
+    buffer[17] = 2000;
+    assert.equal(text(beam(buffer, true, true)), 'i c u r ok');
+  });
+
+  test('keeps the speed through words of e and t', () => {
+    const buffer = [...key('cq de k1abc ee', () => 100), 700, 600, 300, 300, 700, ...key('ee tt e t e', () => 100)];
+    assert.equal(text(beam(buffer, true, true)), 'cq de k1abc ee tt ee tt e t e');
+    assert.equal(text(beam(key('cq de k1abc e e e e e e e e', () => 100), true, true)), 'cq de k1abc e e e e e e e e');
   });
 });
