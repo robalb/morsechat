@@ -244,7 +244,7 @@ func handleMorseCommand(
 		return
 	}
 
-	messageText, messageDuration, isMalformed := morse.Translate(cmd.Message, cmd.Wpm)
+	messageDuration, _, isMalformed := morse.Measure(cmd.Message)
 	if isMalformed {
 		logger.Printf("HandleMorseCommand: malformed cmd.message\n")
 		messageUserMorseStatusError(client, logger, "Malformed message", "")
@@ -282,14 +282,29 @@ func handleMorseCommand(
 			return
 		}
 	}
-	client.lastMessageTimestamp = time.Now()
 
+	select {
+	case client.hub.decode <- morseJob{client: client, channel: client.channel, cmd: cmd}:
+	default:
+		messageUserMorseStatusError(client, logger, "The server is busy, please try again in some seconds", "")
+		return
+	}
+	client.lastMessageTimestamp = time.Now()
+}
+
+func broadcastMorse(
+	job morseJob,
+	logger *log.Logger,
+	config *config.Config,
+	metrics *monitoring.Metrics,
+) {
+	client, cmd := job.client, job.cmd
 	signatureData := morse.SignedMessage{
 		Deviceid:  client.deviceInfo.Id,
 		Userid:    client.userInfo.UserId,
 		Username:  client.userInfo.Username,
 		Callsign:  client.userInfo.Callsign,
-		PlainText: messageText,
+		PlainText: job.text,
 		Timestamp: time.Now().Unix(),
 	}
 	signature, err := morse.EncryptMessage(signatureData, config.SecretBytes)
@@ -309,20 +324,20 @@ func handleMorseCommand(
 		return
 	}
 
-	isBadLanguage, reason := morse.ContainsBadLanguage(messageText)
+	isBadLanguage, reason := morse.ContainsBadLanguage(job.text)
 	if isBadLanguage {
-		logger.Printf("HandleMorseCommand: (%s) bad language: %s in: %v\n", client.deviceInfo.Id, reason, messageText)
+		logger.Printf("HandleMorseCommand: (%s) bad language: %s in: %v\n", client.deviceInfo.Id, reason, job.text)
 	}
 	if isBadLanguage || client.deviceInfo.IsBad || client.shadowMuted {
 		client.hub.broadcastChannelCluster(
 			msgBytes,
-			client.channel,
+			job.channel,
 			client.deviceInfo.ClusterId,
 			logger,
 		)
 		metrics.BadMessages.Add(1)
 	} else {
-		client.hub.broadcastChannel(msgBytes, client.channel, logger)
+		client.hub.broadcastChannel(msgBytes, job.channel, logger)
 		metrics.Messages.Add(1)
 	}
 	// //notify the user that the message was sent
@@ -336,7 +351,9 @@ func handleMorseCommand(
 			logger.Printf("HandleMorseCommand: msg json marshal error: %v", err.Error())
 			return
 		}
-		messageUser(client, msgBytes, logger)
+		if client.hub.clients[client] {
+			messageUser(client, msgBytes, logger)
+		}
 	}
 	//wpm metrics
 	metrics.MessagesWpm.Observe(float64(cmd.Wpm))

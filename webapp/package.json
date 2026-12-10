@@ -12,6 +12,7 @@
     "build": "npm run smui-theme && vite build",
     "serve": "vite preview",
     "test": "node --experimental-strip-types --import ./test/loader.mjs --test 'test/*.test.ts'",
+    "compare-go": "node --experimental-strip-types --import ./test/loader.mjs test/corpus/compare-go.ts",
     "smui-theme": "smui-theme compile src/theme/smui.css -i src/theme",
     "prepare": "npm run smui-theme"
   },

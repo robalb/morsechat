@@ -25,18 +25,6 @@ export abstract class Decoder {
   abstract up(t: number): void;
   abstract tick(t: number): void;
   abstract nextDeadline(): number | null;
-
-  protected commit() {
-    if (!this.pending) return;
-    const { table } = this.dialect;
-    const char = Object.hasOwn(table, this.pending) ? table[this.pending] : ` ${this.pending} `;
-    this.letters.push({ code: this.pending, char });
-    this.pending = '';
-  }
-
-  protected space() {
-    this.letters.push({ code: ' ', char: '  ' });
-  }
 }
 
 export class FixedWpmDecoder extends Decoder {
@@ -54,7 +42,7 @@ export class FixedWpmDecoder extends Decoder {
     if (this.timings.length) {
       const gap = t - this.#last;
       this.timings.push(gap);
-      if (gap >= 7 * this.#dot) this.space();
+      if (gap >= 7 * this.#dot) this.letters.push({ code: ' ', char: '  ' });
     }
     this.#last = t;
     this.#pressed = true;
@@ -71,7 +59,11 @@ export class FixedWpmDecoder extends Decoder {
 
   tick(t: number) {
     const deadline = this.nextDeadline();
-    if (deadline !== null && t >= deadline) this.commit();
+    if (deadline === null || t < deadline) return;
+    const { table } = this.dialect;
+    const char = Object.hasOwn(table, this.pending) ? table[this.pending] : ` ${this.pending} `;
+    this.letters.push({ code: this.pending, char });
+    this.pending = '';
   }
 
   nextDeadline(): number | null {

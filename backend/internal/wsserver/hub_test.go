@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"io"
 	"log"
+	"strings"
 	"testing"
 	"time"
 
@@ -220,6 +221,55 @@ func TestShadowMutedMorseBroadcast(t *testing.T) {
 		case raw := <-clientB.send:
 			t.Fatalf("userB received a message from a shadow muted user: %s", raw)
 		case <-time.After(200 * time.Millisecond):
+		}
+	}
+}
+
+func TestMorseFromUserWhoLeftWhileDecoding(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	hub := New()
+	logger := log.New(io.Discard, "", 0)
+	metrics := monitoring.NewMetrics(prometheus.NewRegistry())
+	conf := &config.Config{SecretBytes: make([]byte, 32)}
+	go hub.Run(ctx, logger, conf, nil, nil, metrics)
+
+	clientA := &Client{
+		hub:        hub,
+		send:       make(chan []byte, 256),
+		userInfo:   auth.JwtData{IsAnonymous: true, Callsign: "AA1AAA", Username: "userA"},
+		deviceInfo: &deviceid.DeviceData{Id: "deviceA", ClusterId: "clusterA", Ipv4: "1.1.1.1"},
+	}
+	clientB := &Client{
+		hub:        hub,
+		send:       make(chan []byte, 256),
+		userInfo:   auth.JwtData{IsAnonymous: true, Callsign: "BB2BBB", Username: "userB"},
+		deviceInfo: &deviceid.DeviceData{Id: "deviceB", ClusterId: "clusterB", Ipv4: "2.2.2.2"},
+	}
+	hub.register <- clientA
+	hub.register <- clientB
+	for _, c := range []*Client{clientA, clientB} {
+		hub.clientRequest <- ClientRequest{bytes: []byte(`{"type":"join","body":{"name":"presence-ch1"}}`), client: c}
+	}
+	<-clientB.send
+
+	slow := strings.Repeat("1,9,", 999) + "1"
+	hub.clientRequest <- ClientRequest{
+		bytes:  []byte(`{"type":"message","body":{"wpm":20,"frequency":600,"message":[` + slow + `]}}`),
+		client: clientA,
+	}
+	hub.unregister <- clientA
+
+	for {
+		select {
+		case raw := <-clientB.send:
+			var got MessageMorse
+			if json.Unmarshal(raw, &got) == nil && got.Type == "message" {
+				return
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("userB did not receive the message of a user who left while it was decoded")
 		}
 	}
 }

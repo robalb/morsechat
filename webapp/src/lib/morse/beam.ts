@@ -2,7 +2,7 @@ import type { Dialect } from '$lib/utils/dialects';
 
 import { Decoder, type Letter } from './decode';
 
-const BEAM = 50;
+const BEAM = 35;
 const MARGIN = 3;
 const REWRITE = 6;
 const SAME = 0.1;
@@ -17,7 +17,7 @@ const RATIOS = [1, 3, 1, 3];
 const [DIT, DAH, GAP, LETTER] = [0, 1, 2, 3];
 
 interface Reading {
-  letters: (Letter & { end: number })[];
+  letters: Letter[];
   code: string;
   means: number[];
   seen: number[];
@@ -30,6 +30,8 @@ const spread = (r: Reading, c: number) => (r.seen[c] ? 0.25 : r.seen[c ^ 1] ? 0.
 
 const plain = (r: Reading) => r.letters.filter((letter) => letter.code !== ' ');
 
+const codes = (r: Reading) => plain(r).map((letter) => letter.code).join(' ');
+
 const same = (a: Reading, b: Reading) =>
   a.code === b.code && a.means.every((mean, i) => Math.abs(mean / b.means[i] - 1) < SAME);
 
@@ -38,8 +40,6 @@ export class BeamDecoder extends Decoder {
   #free = this.#beam;
   #prefixes: Set<string>;
   #committed = 0;
-  #forced = 0;
-  #guess: Letter[] = [];
   #last = 0;
   #pressed = false;
 
@@ -68,8 +68,8 @@ export class BeamDecoder extends Decoder {
     this.#beam = this.#beam.map((reading) => this.#close(reading)).sort((a, b) => b.score - a.score);
     if (t - this.#last >= FORCE_AFTER) {
       this.#free = this.#free.map((reading) => this.#close(reading)).sort((a, b) => b.score - a.score);
-      this.#forced = this.timings.length;
-      this.#guess = this.#beam[0].letters;
+      const guess = codes(this.#beam[0]);
+      this.#beam = this.#beam.filter((r) => codes(r) === guess);
     }
     this.#settle();
   }
@@ -115,7 +115,7 @@ export class BeamDecoder extends Decoder {
   #gap(r: Reading, ms: number) {
     const closed = this.#close(r);
     const word = (7 / 3) * r.means[LETTER];
-    const space = { code: ' ', char: '  ', end: this.timings.length };
+    const space = { code: ' ', char: '  ' };
     return [
       ...(r.code ? this.#observe(r, ms, GAP) : []),
       ...this.#observe({ ...closed, score: closed.score + Math.log(1 - WORD) }, ms, LETTER),
@@ -159,7 +159,7 @@ export class BeamDecoder extends Decoder {
     return {
       ...r,
       code: '',
-      letters: [...r.letters, { code: r.code, char, end: this.timings.length }],
+      letters: [...r.letters, { code: r.code, char }],
       score: r.score + ANY_LETTER + (invalid ? UNLIKELY : 0),
     };
   }
@@ -169,7 +169,6 @@ export class BeamDecoder extends Decoder {
     if (fresh.seen.every((n) => n) && this.#close(fresh).score > this.#close(this.#beam[0]).score + REWRITE) {
       this.#beam = this.#free;
       this.#committed = 0;
-      this.#forced = 0;
     }
     const [best] = this.#beam;
     const sure = plain(best);
@@ -184,9 +183,7 @@ export class BeamDecoder extends Decoder {
       this.#committed = n;
     }
     const to = n ? best.letters.indexOf(sure[n - 1]) + 1 : 0;
-    const agreed = !this.#forced || (to > 0 && best.letters[to - 1].end >= this.#forced);
-    const rest = agreed ? best.letters.slice(to) : best.letters.filter((letter) => letter.end > this.#forced);
-    this.letters = agreed ? best.letters.slice(0, to) : this.#guess;
-    this.pending = [...rest.map((letter) => letter.code), best.code].join(' ').trim();
+    this.letters = best.letters.slice(0, to);
+    this.pending = [...best.letters.slice(to).map((letter) => letter.code), best.code].join(' ').trim();
   }
 }

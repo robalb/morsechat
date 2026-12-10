@@ -1,5 +1,7 @@
 This is an overview of the Morse code decoder algorithm used for both keyed messages and received messages. The algorithm is defined in `webapp/src/lib/morse/beam.ts`.
 Note that this project also contains a fixed-speed decoder in `webapp/src/lib/morse/decode.ts`. The fixed speed decoder is not being used, and simply acts as baseline reference for decoder implementations.
+The backend decodes sent messages with a Go port of the same algorithm, in `backend/internal/morse/beam.go`. Running `npm run compare-go` in `webapp` replays the test corpus through both implementations and fails if any decoder state differs.
+The backend's text is what the bad language filter checks, so it must match what receivers see. The backend decodes with the sender's dialect when it is european extended, and with international otherwise; it reads the extended letters as the plain letters they look like (`ü` as `u`), so the filter sees them.
 
 The Decoder algorythm is Machine-generated, and could be summarized as a mix of a classical Bayesian Beam Search Decoder, and a Student descent decoder (the student here is an LLM tirelessly tweaking parameters.)
 If you are a human, And you want to gain some understanding of this, I recomment the following write up for a similar algorithm: https://101-things.readthedocs.io/en/latest/ham_fist.html
@@ -8,12 +10,12 @@ The rest of this document is Machine-generated.
 
 ### 1. Competing readings instead of one
 
-Morse timing is ambiguous until the decoder knows the sender's speed: a gap can be inside a letter or between letters, and a press can be a dit or a dah. Instead of deciding each timing as it arrives, the decoder keeps up to 50 competing readings of the message (a beam search). Each reading has:
+Morse timing is ambiguous until the decoder knows the sender's speed: a gap can be inside a letter or between letters, and a press can be a dit or a dah. Instead of deciding each timing as it arrives, the decoder keeps up to 35 competing readings of the message (a beam search). Each reading has:
 - the letters read so far, and the dits and dahs of the letter being keyed;
 - its own estimates of four durations: dit, dah, gap inside a letter, and gap between letters;
 - a score: how likely the reading makes the timings so far (a log-probability).
 
-Every new press or gap extends each reading in every way it could be read, and the 50 best are kept. Two readings that agree on the letter being keyed, and whose four estimates are within 10% of each other, count as the same, and only the better one is kept.
+Every new press or gap extends each reading in every way it could be read, and the 35 best are kept. Two readings that agree on the letter being keyed, and whose four estimates are within 10% of each other, count as the same, and only the better one is kept.
 
 ### 2. Reading a timing
 
@@ -46,7 +48,7 @@ Spaces are not part of that agreement. They follow the best reading and can stil
 
 Letters the readings don't agree on yet, and the letter being keyed, are shown as dits and dahs.
 
-While the key is silent, the open letter is closed at the midpoint between the two gap estimates if all plausible readings agree on it, and otherwise after one second. After one second of silence the best reading is shown even if the readings still disagree. That guess is replaced as soon as they agree.
+While the key is silent, the open letter is closed at the midpoint between the two gap estimates if all plausible readings agree on it, and otherwise after one second. After one second of silence, the letters of the best reading are shown even if the readings still disagree, and readings with other letters are dropped. From then on, only the rewrite described in section 6 can change them.
 
 ### 6. Rewriting a misread start
 
@@ -65,9 +67,9 @@ The two readings are compared with their open letters closed. A rewrite is only 
 `webapp/test/corpus` holds 62 phrases (call signs, Q codes, abbreviations, and chat), simulated operators who send them, and recordings of real keying. `webapp/test/corpus/bench.ts` measures the decoder on them. Results are given for the development half and the held-out half of the simulated operators:
 
 - **Textbook timing at 8–25 WPM:** every message is decoded exactly.
-- **Simulated human operators:** 89% and 86% of messages have every letter right (spaces ignored), and 44% and 42% are exact including spaces. 3.2% and 4.2% of letters are wrong.
+- **Simulated human operators:** 90% and 85% of messages have every letter right (spaces ignored), and 45% and 41% are exact including spaces. 3.4% and 4.3% of letters are wrong.
 - **Real recordings:** all 11 have every letter right, and 7 are exact.
-- **Display delay:** letters appear on average 0.5 s after their last element, and 90% of them within 1.1–1.6 s.
+- **Display delay:** letters appear on average 0.5 s after their last element, and 90% of them within 1.0–1.5 s.
 
 The following behaviour is covered by `webapp/test/decode.test.ts`:
 
