@@ -1,87 +1,96 @@
-THis is an overview of the dynamic decoder algorithm implemented in `webapp/src/lib/morse/decode.ts`
+This is an overview of the Morse code decoder algorithm used for both keyed messages and received messages. The algorithm is defined in `webapp/src/lib/morse/beam.ts`.
+Note that this project also contains a fixed-speed decoder in `webapp/src/lib/morse/decode.ts`. The fixed speed decoder is not being used, and simply acts as baseline reference for decoder implementations.
 
-### 1. Learning timing ratios without a WPM setting
+The Decoder algorythm is Machine-generated, and could be summarized as a mix of a classical Bayesian Beam Search Decoder, and a Student descent decoder (the student here is an LLM tirelessly tweaking parameters.)
+If you are a human, And you want to gain some understanding of this, I recomment the following write up for a similar algorithm: https://101-things.readthedocs.io/en/latest/ham_fist.html
 
-The decoder does not require a predefined WPM setting. Instead, it learns the relative timing of the signals. In Morse code, a dah is three times the length of a dit, while the gaps inside a letter, between letters, and between words have relative lengths of 1, 3, and 7 dits, respectively.
+The rest of this document is Machine-generated.
 
-The decoder waits until it observes two gaps whose durations differ by more than a factor of two. This provides evidence that it has encountered both an intra-letter gap and an inter-letter gap. It can then separate the observed presses and gaps into short and long groups and calculate an average for each.
+### 1. Competing readings instead of one
 
-### 2. Initial timing estimates
+Morse timing is ambiguous until the decoder knows the sender's speed: a gap can be inside a letter or between letters, and a press can be a dit or a dah. Instead of deciding each timing as it arrives, the decoder keeps up to 50 competing readings of the message (a beam search). Each reading has:
+- the letters read so far, and the dits and dahs of the letter being keyed;
+- its own estimates of four durations: dit, dah, gap inside a letter, and gap between letters;
+- a score: how likely the reading makes the timings so far (a log-probability).
 
-Before it has enough information to determine the timing ratios, the decoder uses a provisional estimate that treats the average gap as one dit, or assumes a 100 ms dit before any gap is observed. It also starts distinguishing dits from dahs once it observes presses that differ in length by more than a factor of two.
+Every new press or gap extends each reading in every way it could be read, and the 50 best are kept. Two readings that agree on the letter being keyed, and whose four estimates are within 10% of each other, count as the same, and only the better one is kept.
 
-These initial classifications are displayed as pending dits and dahs, since they may change as more timing information becomes available. If the decoder cannot establish better timing estimates, it commits the initial guess after a silence twice as long as the shortest gap, and at most one second. Unless the one-second limit was reached, it then keeps the guess as its timing estimate.
+### 2. Reading a timing
 
-### 3. Adapting to changes in sending speed
+A press is a dit or a dah. A press longer than 250 ms is always a dah: nobody keys dits that slowly (250 ms is about 5 WPM).
 
-The decoder maintains four independent running averages:
-- Dit duration.
-- Dah duration.
-- Intra-letter gap duration.
-- Inter-letter gap duration.
+A gap is inside a letter (only possible while a letter is open), between letters, or between words. Before its duration is considered, a gap between letters is taken to be 70% likely and a gap between words 30%.
 
-Each new element is classified by comparing its duration against the midpoint between the two averages of its corresponding type.
+Each reading scores a duration by how far it is from its estimate on a log scale (a log-normal distribution). The allowed spread depends on what the reading has seen: about ±25% once it has seen that kind of duration, ±50% if it has only seen its counterpart (for example a dah but no dit yet), and ±70% before either.
 
-After classification, the decoder updates only the relevant average, moving it one quarter of the way toward the newly observed duration. This allows it to follow gradual changes in sending speed without requiring a complete recalibration.
+A gap between words is expected at 7/3 of the gap between letters. Any longer gap fits just as well, so thinking pauses between words cost nothing.
 
-A word boundary is detected when a gap reaches at least 5/3 of the average inter-letter gap. This corresponds to five timing units, halfway between the expected three-unit letter gap and seven-unit word gap.
+Each finished letter costs a factor of 1/26, the chance of any one letter; without it, splitting everything into `e` and `t` would be free. A code that can no longer become a letter, or a finished code that isn't one, costs a further penalty. Such a code is shown as raw dits and dahs.
 
-### 4. Committing decoded letters
+### 3. Learning the speed
 
-Once a letter has been displayed, it is never changed. A letter is committed when the silence following it exceeds the midpoint between the intra-letter and inter-letter gap averages.
+There is no WPM setting. The first press sets all four estimates using the textbook ratios: a dah is 3 dits, a gap inside a letter 1 dit, and a gap between letters 3 dits. A prior favours a 100 ms dit.
 
-Only the letter currently being decoded can be revised. This means that new timing information can affect the pending letter, but cannot alter previously committed text.
+Each observation moves its own estimate toward the observed duration. The first few observations are averaged, and after that each one moves the estimate a quarter of the way. Estimates not yet observed follow the others: a dah stays three dits until a dah is seen, and the gap between letters stays three times the gap inside a letter until one is seen. The gap inside a letter equals the dit until one is seen. The long kinds are kept at least twice the short ones.
 
-### 5. Excluding unusual timings from the averages
+### 4. Sudden changes
 
-Not every observed duration is suitable for updating the timing estimates.
+- **Speed changes:** when a duration is more than 1.5 times off its estimate, an extra reading rescales all four estimates by that factor. It starts about 3000 times less likely, and takes over when the following timings confirm the new speed.
+- **A dah held far too long:** a dah more than 1.5 times its estimate also gets a reading that doesn't learn from it, with the same penalty.
 
-Gaps lasting one second or longer are excluded from learning, since they are more likely to represent thinking pauses than intentional Morse timing. Similarly, a dah lasting more than 1.5 times the current average dah duration does not update that average. This prevents an unusually long key press from distorting the estimate.
+### 5. Showing letters
 
-### 6. Recovering from sudden increases in sending speed
+A letter is shown once every plausible reading agrees on it. Plausible means at most 20 times less likely than the best reading. Readings that disagree with a shown letter are dropped.
 
-When the sender increases their speed, the new inter-letter gaps can become similar in duration to the intra-letter gaps observed at the previous speed. As a result, the decoder may interpret multiple letters as a single, longer sequence of Morse elements.
+Spaces are not part of that agreement. They follow the best reading and can still appear or disappear while the message is keyed. Shown letters don't change, except in the case described in section 6.
 
-To recover, the decoder checks whether the code it is about to display corresponds to a valid Morse letter. If it does not, the decoder uses the timings of that sequence to learn the new ratios and splits the sequence accordingly.
+Letters the readings don't agree on yet, and the letter being keyed, are shown as dits and dahs.
 
-Because the sequence has not yet been committed, this recalibration does not require changing any text already displayed.
+While the key is silent, the open letter is closed at the midpoint between the two gap estimates if all plausible readings agree on it, and otherwise after one second. After one second of silence the best reading is shown even if the readings still disagree. That guess is replaced as soon as they agree.
 
-### 7. Recovering from sudden decreases in sending speed
+### 6. Rewriting a misread start
 
-When the sender slows down, the opposite problem occurs. Previously valid letters may be interpreted as sequences of individual dits and dahs, often producing runs of `e` and `t`. The dah durations may also become significantly longer than the current average.
+Early in a message, letters can be shown on weak evidence, and dropping the readings that disagree can leave none that explains the rest of the message. This happens in two cases:
+- a first word whose gaps all look alike, such as `eee` read as `s`;
+- fumbled first presses that set a wrong speed.
 
-The decoder cannot rely on gap durations alone to detect this situation. Genuine sequences such as `ee` or `tt`, as well as thinking pauses, can produce timing patterns that resemble a slowdown.
+To recover, the decoder keeps a second set of readings. This set is never trimmed to match the shown letters, and it only closes a letter after one second of silence. When its best reading becomes about 400 times more likely than the best reading that matches the shown text, the shown text is replaced entirely and decoding continues from that reading.
 
-Instead, it looks for two over-long dahs within a run of letters resembling `e` and `t`. Once this condition is met, it uses the timings of the entire run to relearn the timing ratios. This only affects letters that have not yet been committed.
-
-A normally decoded letter (one containing more than one element and no over-long dah) resets the current run.
+The two readings are compared with their open letters closed. A rewrite is only considered once the free reading has seen all four kinds of duration.
 
 ---
 
-## Irregularities handled by the decoder
+## Tests performed
 
-The following results come from testing the decoder against simulated Morse input.
+`webapp/test/corpus` holds 62 phrases (call signs, Q codes, abbreviations, and chat), simulated operators who send them, and recordings of real keying. `webapp/test/corpus/bench.ts` measures the decoder on them. Results are given for the development half and the held-out half of the simulated operators:
 
-- **Different sending speeds:** The decoder works without a predefined speed setting. Tests cover dit durations from 20 to 600 ms (approximately 60 to 2 WPM). Simulated sending with ±10–20% timing variation decoded with 100% accuracy.
-- **Gradual speed changes:** The decoder can follow changes spread over a sentence, adapting to speeds approximately three times faster or slower than the initial speed.
-- **Uneven timing:** With timing variations of up to approximately ±30%, the decoder produces an average of around two incorrect characters per message.
-- **Switching paddles:** Longer gaps caused by switching between paddles were tested successfully, including gaps 1.85 times longer than normal.
-- **Unusually long key presses:** A single dah held for 1.4 seconds resulted in 98% of messages being decoded exactly.
-- **Thinking pauses:** Pauses of arbitrary duration between words do not interfere with decoding.
-- **Text containing many `e` and `t` letters:** Sequences such as `ee`, `tt`, `street tee`, and `r u … ok`, including pauses, did not cause incorrect recalibration in any test.
-- **Sudden speed increases:** When the sender increases speed by a factor of 1.5–3, the decoder typically produces one or two incorrect characters before recovering.
-- **Sudden slowdowns:** When both presses and gaps become two to six times longer, the decoder typically garbles approximately one word before recovering.
+- **Textbook timing at 8–25 WPM:** every message is decoded exactly.
+- **Simulated human operators:** 89% and 86% of messages have every letter right (spaces ignored), and 44% and 42% are exact including spaces. 3.2% and 4.2% of letters are wrong.
+- **Real recordings:** all 11 have every letter right, and 7 are exact.
+- **Display delay:** letters appear on average 0.5 s after their last element, and 90% of them within 1.1–1.6 s.
+
+The following behaviour is covered by `webapp/test/decode.test.ts`:
+
+- **Any speed:** dits from 20 to 240 ms read the same.
+- **Gradual speed changes:** a pangram whose speed drifts 0.5% per element, ending about 2.7 times faster or slower.
+- **Sudden slowdowns:** speeds 3 and 6 times slower are read exactly.
+- **Sudden speed increases:** after keying becomes twice as fast, decoding recovers within a few letters.
+- **Switching paddles:** gaps 1.7 times longer than normal between a dit and a dah.
+- **Heavy fist:** presses 45 ms longer and gaps 45 ms shorter at a 100 ms dit.
+- **A dah held for 1.4 seconds.**
+- **Letters spaced far apart (Farnsworth timing).**
+- **Thinking pauses** of 1.5–2 s between words.
+- **Words of `e` and `t`:** the first words `e`, `t`, `ee`, `tt`, `et`, `te`, `e e`, `eee`, `eeee`, and `ttt`, and runs of them later in a message.
+- **Fumbled starts:** fast taps before the message.
 
 ## Known limitations
 
-There are several situations in which the current approach cannot reliably recover.
-
-- **Slowing down only the gaps:** If the sender keeps press durations unchanged but increases the spacing between elements, letters may be split into sequences of `e` and `t`. Since the dah durations do not increase, the decoder never detects the condition needed to trigger recalibration.
-- **Farnsworth timing:** When letters are spaced widely from the beginning, only approximately 5% of messages are decoded exactly. This is a separate issue related to how the initial inter-letter gap average is learned.
-- **Letters immediately following a sudden speed change:** Recovery is not instantaneous, so some text around the transition may be decoded incorrectly.
-  - During a slowdown, the decoder needs two over-long dahs to trigger recalibration. At a 2.5–3× slowdown, this can result in one or two garbled words. For example, `the` contains only one dah and cannot trigger recalibration on its own.
-  - During a speed increase, recalibration only occurs when merged letters produce an invalid Morse sequence. If the merged sequence happens to correspond to a valid letter, the decoder will display the wrong character instead. For example, testing `et tu brute` with a 2× speed increase produced `ihbrute`.
-  - The word boundary at the moment of a speed increase is lost. The gap is judged against the previous speed before the increase is detected, and at that speed it may be indistinguishable from an ordinary inter-letter gap.
-- **Long sequences of `e` and `t` spanning multiple words:** Two over-long dahs within such a sequence can resemble a slowdown. The decoder may therefore recalibrate incorrectly, typically producing around three incorrect characters before recovering.
-- **Insufficient timing information:** Some inputs do not contain enough variation to distinguish between dits, dahs, and different types of gaps. A single press, for example, provides no relative timing information and must be classified using the initial 100 ms estimate. In testing, a lone 250 ms press was decoded as `t`, while both `ee` and `tt` sent in isolation were decoded as `i`. Without additional timing evidence, these sequences are genuinely indistinguishable to the decoder.
-- **Highly inconsistent timing:** When timing variations exceed approximately ±30%, classification errors increase. This is partly a consequence of using a single midpoint between the two running averages to classify each element.
+- **Word spaces:** in about half of the simulated messages a word space is missing or extra, even when every letter is right. Spaces can also change while the message is keyed.
+- **Uneven timing:**
+  - With gaps varying more than ±20%, 79–84% of messages have every letter right, against 97% below that.
+  - Straight-key operators score 82–85%, against 96–100% for iambic keying.
+  - Very short gaps between two dits (key bounce) bring it to 75–82%.
+- **A visible correction:** when the start was misread, the wrong text stays on screen until enough of the message has been keyed. In `eee de k1abc`, `sot` was shown from 1.6 s to 3.7 s before being replaced.
+- **Sudden speed increases:** a few letters around the change may be wrong.
+- **Insufficient timing information:** a lone press is classified using the 100 ms prior, so a 100 ms press is `e` and a 300 ms press is `t`.
+- **Not a goal:** long runs of `e` and `t` that aren't real phrases.

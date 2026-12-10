@@ -1,10 +1,10 @@
 import { BeamDecoder } from '$lib/morse/beam';
-import { type Decoder, DynamicDecoder, render } from '$lib/morse/decode';
+import { type Decoder, render } from '$lib/morse/decode';
 
 import { dialect, jsonl, labels, recordings } from './corpus';
 
-const DECODERS: Record<string, new (d: typeof dialect) => Decoder> = { dynamic: DynamicDecoder, beam: BeamDecoder };
-const names = (process.env.DECODERS ?? 'dynamic,beam').split(',');
+const DECODERS: Record<string, new (d: typeof dialect) => Decoder> = { beam: BeamDecoder };
+const names = (process.env.DECODERS ?? 'beam').split(',');
 const split = process.env.SPLIT ?? 'dev';
 const show = process.env.SHOW;
 
