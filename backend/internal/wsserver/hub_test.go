@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"io"
 	"log"
-	"strings"
 	"testing"
 	"time"
 
@@ -192,7 +191,6 @@ func TestShadowMutedMorseBroadcast(t *testing.T) {
 
 	// userA types "hello" again
 	{
-		clientA.lastMessageTimestamp = time.Time{}
 		hub.clientRequest <- ClientRequest{bytes: helloCommand, client: clientA}
 	}
 
@@ -225,51 +223,13 @@ func TestShadowMutedMorseBroadcast(t *testing.T) {
 	}
 }
 
-func TestMorseFromUserWhoLeftWhileDecoding(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	hub := New()
-	logger := log.New(io.Discard, "", 0)
-	metrics := monitoring.NewMetrics(prometheus.NewRegistry())
-	conf := &config.Config{SecretBytes: make([]byte, 32)}
-	go hub.Run(ctx, logger, conf, nil, nil, metrics)
-
-	clientA := &Client{
-		hub:        hub,
-		send:       make(chan []byte, 256),
-		userInfo:   auth.JwtData{IsAnonymous: true, Callsign: "AA1AAA", Username: "userA"},
-		deviceInfo: &deviceid.DeviceData{Id: "deviceA", ClusterId: "clusterA", Ipv4: "1.1.1.1"},
+func TestDecodeMorseRateLimit(t *testing.T) {
+	client := &Client{userInfo: auth.JwtData{IsAnonymous: true}}
+	message := []byte(`{"type":"message","body":{"dialect":"international","wpm":20,"frequency":600,"message":[60]}}`)
+	if text, limited := client.decodeMorse(message); text != "e" || limited {
+		t.Fatalf("first message: expected \"e\", got %q (limited: %v)", text, limited)
 	}
-	clientB := &Client{
-		hub:        hub,
-		send:       make(chan []byte, 256),
-		userInfo:   auth.JwtData{IsAnonymous: true, Callsign: "BB2BBB", Username: "userB"},
-		deviceInfo: &deviceid.DeviceData{Id: "deviceB", ClusterId: "clusterB", Ipv4: "2.2.2.2"},
-	}
-	hub.register <- clientA
-	hub.register <- clientB
-	for _, c := range []*Client{clientA, clientB} {
-		hub.clientRequest <- ClientRequest{bytes: []byte(`{"type":"join","body":{"name":"presence-ch1"}}`), client: c}
-	}
-	<-clientB.send
-
-	slow := strings.Repeat("1,9,", 999) + "1"
-	hub.clientRequest <- ClientRequest{
-		bytes:  []byte(`{"type":"message","body":{"wpm":20,"frequency":600,"message":[` + slow + `]}}`),
-		client: clientA,
-	}
-	hub.unregister <- clientA
-
-	for {
-		select {
-		case raw := <-clientB.send:
-			var got MessageMorse
-			if json.Unmarshal(raw, &got) == nil && got.Type == "message" {
-				return
-			}
-		case <-time.After(10 * time.Second):
-			t.Fatal("userB did not receive the message of a user who left while it was decoded")
-		}
+	if text, limited := client.decodeMorse(message); text != "" || !limited {
+		t.Fatalf("second message: expected the rate limit, got %q (limited: %v)", text, limited)
 	}
 }

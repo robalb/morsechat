@@ -13,7 +13,6 @@ import (
 	"github.com/robalb/morsechat/internal/config"
 	deviceid "github.com/robalb/morsechat/internal/godeviceid"
 	"github.com/robalb/morsechat/internal/monitoring"
-	"github.com/robalb/morsechat/internal/morse"
 )
 
 var (
@@ -39,8 +38,6 @@ var (
 	config_maxChannelOnline     = 100 // max total devices that can join a channel
 	config_maxChannelOnlineIpv4 = 5   // max devices that can join a channel, with the same ipv4
 	config_ratelimitSeconds     = 5 * time.Second
-	config_decodeWorkers        = 2
-	config_decodeQueue          = 16
 	config_statsFlushInterval   = time.Minute
 )
 
@@ -51,17 +48,14 @@ type SystemRequest interface {
 type ClientRequest struct {
 	bytes  []byte
 	client *Client
+	// Set by the readPump for morse messages: the decoded text,
+	// and whether the rate limit rejected the message
+	text    string
+	limited bool
 }
 type ClientRequestCommand struct {
 	Type string          `json:"type"`
 	Body json.RawMessage `json:"body"`
-}
-
-type morseJob struct {
-	client  *Client
-	channel string
-	cmd     CommandMorse
-	text    string
 }
 
 type Client struct {
@@ -88,7 +82,7 @@ type Client struct {
 
 	shadowMuted bool
 
-	// the last time the user sent a message
+	// the last time the user sent a message. Only used by the readPump
 	lastMessageTimestamp time.Time
 
 	stats *metStats
@@ -105,12 +99,6 @@ type Hub struct {
 
 	// Inbound messages from other parts of the system.
 	SystemRequest chan SystemRequest
-
-	// Morse messages waiting to be decoded, outside of the hub.
-	decode chan morseJob
-
-	// Decoded morse messages, ready to be broadcast.
-	decoded chan morseJob
 
 	// Register requests from the clients.
 	register chan *Client
@@ -129,8 +117,6 @@ func New() *Hub {
 	return &Hub{
 		clientRequest: make(chan ClientRequest),
 		SystemRequest: make(chan SystemRequest),
-		decode:        make(chan morseJob, config_decodeQueue),
-		decoded:       make(chan morseJob),
 		register:      make(chan *Client),
 		unregister:    make(chan *Client),
 		clients:       make(map[*Client]bool),
@@ -163,12 +149,6 @@ func (h *Hub) Run(
 	statsTicker := time.NewTicker(config_statsFlushInterval)
 	defer statsTicker.Stop()
 
-	// Morse decoders goroutine. Decoding morse is an async operation,
-	// since it can be resource intensive under adversarial conditions
-	for range config_decodeWorkers {
-		go h.runDecoder()
-	}
-
 	for {
 		select {
 		case client := <-h.register:
@@ -195,8 +175,6 @@ func (h *Hub) Run(
 				dbWritePool,
 				metrics,
 			)
-		case job := <-h.decoded:
-			broadcastMorse(job, logger, config, metrics)
 		case message := <-h.SystemRequest:
 			systemRequestMux(
 				&message,
@@ -223,22 +201,6 @@ func (h *Hub) Run(
 				}
 			}
 
-		}
-	}
-}
-
-func (h *Hub) runDecoder() {
-	for {
-		select {
-		case job := <-h.decode:
-			job.text = morse.Translate(job.cmd.Message, job.cmd.Dialect)
-			select {
-			case h.decoded <- job:
-			case <-h.shutdown:
-				return
-			}
-		case <-h.shutdown:
-			return
 		}
 	}
 }
