@@ -7,7 +7,7 @@ FROM node:22.21.1 AS frontend-builder
 ARG BUILD_ID=dev
 WORKDIR /app/webapp
 COPY webapp/package*.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 COPY webapp/ ./
 ENV VITE_BUILD_ID=$BUILD_ID
 RUN npm run build
