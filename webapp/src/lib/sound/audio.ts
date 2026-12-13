@@ -1,4 +1,5 @@
 const BASE_GAIN = 0.0000001;
+const ENVELOPE_HZ = 150;
 
 export const DEFAULT_FREQUENCY = 400;
 
@@ -30,6 +31,7 @@ export class Tone {
   #volume: number;
 
   #oscillator: OscillatorNode | null = null;
+  #envelope: ConstantSourceNode | null = null;
   #gain: GainNode | null = null;
   #playing = false;
 
@@ -76,11 +78,17 @@ export class Tone {
 
   /** Stops the oscillator and takes the nodes out of the audio graph for good. */
   disconnect() {
-    this.#oscillator?.stop();
-    this.#gain?.disconnect();
+    const gain = this.#gain;
+    this.off();
+    if (this.#oscillator) {
+      const end = audioContext().currentTime + 0.05;
+      this.#oscillator.onended = () => gain?.disconnect();
+      this.#oscillator.stop(end);
+      this.#envelope?.stop(end);
+    }
     this.#oscillator = null;
+    this.#envelope = null;
     this.#gain = null;
-    this.#playing = false;
   }
 
   /**
@@ -92,9 +100,9 @@ export class Tone {
     return (volume + BASE_GAIN) / 100;
   }
 
-  /** Schedules a gain value on the shared AudioContext clock. */
+  /** Steps the envelope to a level, which the low-pass then ramps the gain to. */
   #apply(level: number) {
-    this.#gain?.gain.setValueAtTime(level, audioContext().currentTime);
+    if (this.#envelope) this.#envelope.offset.value = level;
   }
 
   /** Builds the oscillator and gain nodes and starts them, once per tone. */
@@ -103,13 +111,25 @@ export class Tone {
     const ctx = audioContext();
     const oscillator = ctx.createOscillator();
     oscillator.frequency.value = this.#frequency;
-    oscillator.type = 'triangle';
+    oscillator.type = 'sine';
+    // The envelope is shaped on the audio thread rather than scheduled on
+    // currentTime: Firefox's currentTime can lag the rendering by a few ms on a
+    // busy page, and a ramp that starts in the past is skipped, which clicks.
+    const envelope = ctx.createConstantSource();
+    envelope.offset.value = BASE_GAIN;
+    const smooth = ctx.createBiquadFilter();
+    smooth.type = 'lowpass';
+    smooth.frequency.value = ENVELOPE_HZ;
+    smooth.Q.value = -6; // in dB: critically damped, so no overshoot
     const gain = ctx.createGain();
+    gain.gain.value = 0;
+    envelope.connect(smooth).connect(gain.gain);
     oscillator.connect(gain);
     gain.connect(ctx.destination);
-    gain.gain.setValueAtTime(BASE_GAIN, ctx.currentTime);
     oscillator.start();
+    envelope.start();
     this.#oscillator = oscillator;
+    this.#envelope = envelope;
     this.#gain = gain;
   }
 }
