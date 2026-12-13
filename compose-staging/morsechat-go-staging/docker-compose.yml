@@ -6,7 +6,7 @@ networks:
   default: null
 services:
   morse:
-    image: ghcr.io/robalb/morsechat:sha-25ffa4cbeae03b9ff48cccb162ec4f4c029b06cd
+    image: ghcr.io/robalb/morsechat:sha-fbaf3f4993ffe7c59df6ee92244c842d7b4abf53
     expose:
       - '80'
     restart: unless-stopped
