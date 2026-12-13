@@ -83,6 +83,8 @@ export interface UserInfoResponse {
   registration_timestamp: number;
   met_users: number;
   met_countries: string[];
+  wpm: number;
+  messages: number;
 }
 
 /* ------------------------------------------------------------------ *

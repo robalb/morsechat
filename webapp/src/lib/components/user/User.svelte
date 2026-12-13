@@ -134,6 +134,11 @@
             <WorldMap />
           {:else if profile || loading}
             <p class="joined">{profile ? `Joined ${formatJoined(profile.registration_timestamp)}` : ''}</p>
+            <p class="sent">
+              {#if profile}
+                Sent {profile.messages.toLocaleString()} {profile.messages === 1 ? 'message' : 'messages'}{profile.messages ? `, at an average of ${profile.wpm} wpm` : ''}.
+              {/if}
+            </p>
             <p class="met">
               {#if profile}
                 Met {profile.met_users.toLocaleString()} {profile.met_users === 1 ? 'user' : 'users'}, from
@@ -211,8 +216,12 @@
     color: var(--gray-95);
     min-height: 1lh;
   }
+  .user .sent {
+    margin: 1.75rem 0 0;
+    min-height: 1lh;
+  }
   .user .met {
-    margin: 1.75rem 0 2.75rem 0;
+    margin: 0.5rem 0 2.75rem 0;
     min-height: 1lh;
   }
 </style>

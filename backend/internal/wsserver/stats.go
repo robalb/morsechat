@@ -92,7 +92,7 @@ func flushStats(dbWritePool *sql.DB, batch []*metStats) error {
 			s.wpmSum += row.Wpm * row.Messages
 		}
 		sketch, _ := s.sketch.MarshalBinary()
-		countries, _ := json.Marshal(slices.Sorted(maps.Keys(s.countries)))
+		countries, _ := json.Marshal(append([]string{}, slices.Sorted(maps.Keys(s.countries))...))
 		wpm := int64(0)
 		if s.messages > 0 {
 			wpm = int64(math.Round(float64(s.wpmSum) / float64(s.messages)))

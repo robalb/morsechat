@@ -374,7 +374,7 @@ func (q *Queries) GetLastReports(ctx context.Context, arg GetLastReportsParams) 
 }
 
 const getSimpleStatsFromId = `-- name: GetSimpleStatsFromId :one
-SELECT met_users, met_countries_list, last_online_timestamp FROM user_stats
+SELECT met_users, met_countries_list, last_online_timestamp, wpm, messages FROM user_stats
 WHERE user_id = ? LIMIT 1
 `
 
@@ -382,12 +382,20 @@ type GetSimpleStatsFromIdRow struct {
 	MetUsers            int64
 	MetCountriesList    string
 	LastOnlineTimestamp int64
+	Wpm                 int64
+	Messages            int64
 }
 
 func (q *Queries) GetSimpleStatsFromId(ctx context.Context, userID int64) (GetSimpleStatsFromIdRow, error) {
 	row := q.db.QueryRowContext(ctx, getSimpleStatsFromId, userID)
 	var i GetSimpleStatsFromIdRow
-	err := row.Scan(&i.MetUsers, &i.MetCountriesList, &i.LastOnlineTimestamp)
+	err := row.Scan(
+		&i.MetUsers,
+		&i.MetCountriesList,
+		&i.LastOnlineTimestamp,
+		&i.Wpm,
+		&i.Messages,
+	)
 	return i, err
 }
 

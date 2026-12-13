@@ -22,6 +22,8 @@ type ServeUserInfo_ok struct {
 	RegistrationTimestamp int64    `json:"registration_timestamp"`
 	MetUsers              int64    `json:"met_users"`
 	MetCountries          []string `json:"met_countries"`
+	Wpm                   int64    `json:"wpm"`
+	Messages              int64    `json:"messages"`
 }
 
 func ServeUserInfo(
@@ -77,6 +79,8 @@ func ServeUserInfo(
 			LastOnlineTimestamp:   stats.LastOnlineTimestamp,
 			MetUsers:              stats.MetUsers,
 			MetCountries:          metCountries,
+			Wpm:                   stats.Wpm,
+			Messages:              stats.Messages,
 		}
 
 		validation.RespondOk(w, res)
