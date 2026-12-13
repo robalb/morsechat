@@ -127,18 +127,23 @@
           <p><strong>Callsign:</strong> {user?.callsign ?? ''}</p>
           <p>(Anonymous user, not logged in)</p>
         {:else}
-          <p class="callsign">{user?.callsign ?? ''}</p>
-          <p class="username">{profile?.username || user?.username || ''}</p>
+          <div class="header">
+            <div>
+              <p class="callsign">{user?.callsign ?? ''}</p>
+              <p class="username">{profile?.username || user?.username || ''}</p>
+			  <p class="joined">{profile ? `Joined ${formatJoined(profile.registration_timestamp)}` : ''}</p>
+            </div>
+            {#if profile}
+              <div class="stats">
+                <p><strong>{profile.messages.toLocaleString()}</strong>{profile.messages === 1 ? 'message' : 'messages'}</p>
+                <p><strong>{profile.messages ? profile.wpm : '–'}</strong>wpm</p>
+              </div>
+            {/if}
+          </div>
           {#if guest}
             <p class="met">Create an account or login to view the statistics of this user.</p>
             <WorldMap />
           {:else if profile || loading}
-            <p class="joined">{profile ? `Joined ${formatJoined(profile.registration_timestamp)}` : ''}</p>
-            <p class="sent">
-              {#if profile}
-                Sent {profile.messages.toLocaleString()} {profile.messages === 1 ? 'message' : 'messages'}{profile.messages ? `, at an average of ${profile.wpm} wpm` : ''}.
-              {/if}
-            </p>
             <p class="met">
               {#if profile}
                 Met {profile.met_users.toLocaleString()} {profile.met_users === 1 ? 'user' : 'users'}, from
@@ -176,27 +181,15 @@
   /* user.module.css */
   .user {
     margin: 1rem;
-    /* What the map may claim back on each side: this margin plus the 24px
-     * dialog.css leaves on .mdc-dialog__content. The full amount, so the map
-     * runs to the edge of the popup — on a phone that is 80px of a 384px card,
-     * a fifth of the drawing. Everything else in the card keeps the padding. */
     --map-bleed: 40px;
   }
-  /* It only holds the focus so that the close button does not; MUI's paper,
-   * which is what takes it there, draws no ring either. */
   .user:focus {
     outline: none;
   }
-  /* MUI's DialogContent inherits the paper's white and leaves the browser's
-   * 1em margins on the paragraphs; mdc's content is a typography scale of its
-   * own, which pulls them to 0.75rem and a lighter grey. */
   .user p {
     margin: 16px 0;
   }
 
-  /* The profile card. The callsign is the identity here, so it is set the way
-   * the app writes callsigns elsewhere — monospace, a step up in size — and
-   * the three lines under it are the supporting detail. */
   .user .callsign {
     margin: 0;
     font-family: 'Courier New', Courier, monospace;
@@ -206,22 +199,48 @@
   .user .username {
     margin: 0.15rem 0 0;
     color: var(--gray-95);
+	overflow-wrap: anywhere;
   }
-  /* Both hold one line's worth of height while they are still empty: a
-   * paragraph with no text in it draws no line box at all, and the card would
-   * grow by the two of them the moment the numbers arrive. */
   .user .joined {
     margin: 0.75rem 0 0;
     font-size: 0.875rem;
     color: var(--gray-95);
     min-height: 1lh;
   }
-  .user .sent {
-    margin: 1.75rem 0 0;
-    min-height: 1lh;
+  .user .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+  .user .stats {
+    display: flex;
+    gap: 0.75rem;
+  }
+  /* a material card: one elevation step above the dialog surface */
+  .user .stats p {
+    margin: 0;
+    width: 5.5rem;
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    background-color: rgba(255, 255, 255, 0.05);
+    box-shadow:
+      rgba(0, 0, 0, 0.2) 0px 2px 1px -1px,
+      rgba(0, 0, 0, 0.14) 0px 1px 1px 0px,
+      rgba(0, 0, 0, 0.12) 0px 1px 3px 0px;
+    font-size: 0.875rem;
+    color: var(--gray-95);
+  }
+  .user .stats strong {
+    font-size: 1.75rem;
+    color: var(--gray-105, #fff);
   }
   .user .met {
-    margin: 0.5rem 0 2.75rem 0;
+    margin: 1.75rem 0 2.75rem 0;
     min-height: 1lh;
   }
 </style>
