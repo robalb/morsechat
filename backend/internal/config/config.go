@@ -8,6 +8,8 @@ import (
 	"strings"
 )
 
+var Version = "dev"
+
 type Config struct {
 	Host           string
 	Port           string

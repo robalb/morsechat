@@ -48,6 +48,9 @@ func clientRequestMux(
 		handleMorseCommand(
 			cmd.Body,
 			message.client,
+			message.text,
+			message.wpm,
+			message.limited,
 			ctx,
 			logger,
 			config,
@@ -152,10 +155,19 @@ func handleJoinCommand(
 			Username:    client.userInfo.Username,
 			IsTyping:    client.isTyping,
 		},
+		Version: config.Version,
 	}
 	for c := range client.hub.clients {
 		if c.channel != cmd.Name {
 			continue
+		}
+		if c.userInfo.Callsign != client.userInfo.Callsign {
+			if c.stats != nil {
+				c.stats.meet(client)
+			}
+			if client.stats != nil {
+				client.stats.meet(c)
+			}
 		}
 		userInfo := c.userInfo
 		msg.Users = append(msg.Users, WsUser{
@@ -201,9 +213,49 @@ func handleTypingCommand(
 	}
 }
 
+// decodeMorse applies the rate limit to a morse message, then decodes it.
+// This function runs in the client's readPump, and passes the decoded
+// data down to handleMorseCommand.
+func (c *Client) decodeMorse(message []byte) (text string, wpm int, limited bool) {
+	// If this is not a Morse code broadcast message, leave
+	var request ClientRequestCommand
+	if json.Unmarshal(message, &request) != nil || request.Type != "message" {
+		return "", 0, false
+	}
+	var cmd CommandMorse
+	if json.Unmarshal(request.Body, &cmd) != nil {
+		return "", 0, false
+	}
+
+	messageDuration, _, _ := morse.Measure(cmd.Message)
+
+	//ratelimiting logic: Min seconds between each message sent,
+	// which doubles if the user is suspiciously fast,
+	cooldownTime := config_ratelimitSeconds
+	if c.lastMessageWpm > 30 {
+		cooldownTime += cooldownTime
+	}
+	if c.userInfo.IsAnonymous {
+		cooldownTime += cooldownTime
+	}
+	if c.userInfo.IsVerified {
+		cooldownTime = 0
+	}
+	delta := time.Since(c.lastMessageTimestamp)
+	if delta < cooldownTime || delta < time.Duration(messageDuration)*time.Millisecond {
+		return "", 0, true
+	}
+	c.lastMessageTimestamp = time.Now()
+	text, c.lastMessageWpm = morse.Translate(cmd.Message, cmd.Dialect)
+	return text, c.lastMessageWpm, false
+}
+
 func handleMorseCommand(
 	rawCmd json.RawMessage,
 	client *Client,
+	text string,
+	wpm int,
+	limited bool,
 	ctx context.Context,
 	logger *log.Logger,
 	config *config.Config,
@@ -235,52 +287,35 @@ func handleMorseCommand(
 		return
 	}
 
-	messageText, messageDuration, isMalformed := morse.Translate(cmd.Message, cmd.Wpm)
+	_, _, isMalformed := morse.Measure(cmd.Message)
 	if isMalformed {
 		logger.Printf("HandleMorseCommand: malformed cmd.message\n")
 		messageUserMorseStatusError(client, logger, "Malformed message", "")
 		return
 	}
 
-	//ratelimiting logic: Min seconds between each message sent,
-	// which doubles if the user is suspiciously fast,
-	cooldownTime := config_ratelimitSeconds
-	if cmd.Wpm > 30 {
-		cooldownTime += cooldownTime
-	}
-	if client.userInfo.IsAnonymous {
-		cooldownTime += cooldownTime
-	}
-	if client.userInfo.IsVerified {
-		cooldownTime = 0
-	}
-	lastTime := client.lastMessageTimestamp
-	if !lastTime.IsZero() {
-		delta := time.Now().Sub(lastTime)
-		if delta < cooldownTime || delta < time.Duration(messageDuration)*time.Millisecond {
-			messageUserMorseStatusError(client, logger, "You are sending too many messages, please wait some seconds", "")
-			msg := MessageTyping{
-				Type:     "typing",
-				Typing:   false,
-				Callsign: client.userInfo.Callsign,
-			}
-			msgBytes, err := json.Marshal(msg)
-			if err != nil {
-				logger.Printf("HandleTypingCommand: msg json marshal error: %v", err.Error())
-				return
-			}
-			client.hub.broadcastChannel(msgBytes, client.channel, logger)
+	if limited {
+		messageUserMorseStatusError(client, logger, "You are sending too many messages, please wait some seconds", "")
+		msg := MessageTyping{
+			Type:     "typing",
+			Typing:   false,
+			Callsign: client.userInfo.Callsign,
+		}
+		msgBytes, err := json.Marshal(msg)
+		if err != nil {
+			logger.Printf("HandleTypingCommand: msg json marshal error: %v", err.Error())
 			return
 		}
+		client.hub.broadcastChannel(msgBytes, client.channel, logger)
+		return
 	}
-	client.lastMessageTimestamp = time.Now()
 
 	signatureData := morse.SignedMessage{
 		Deviceid:  client.deviceInfo.Id,
 		Userid:    client.userInfo.UserId,
 		Username:  client.userInfo.Username,
 		Callsign:  client.userInfo.Callsign,
-		PlainText: messageText,
+		PlainText: text,
 		Timestamp: time.Now().Unix(),
 	}
 	signature, err := morse.EncryptMessage(signatureData, config.SecretBytes)
@@ -300,9 +335,9 @@ func handleMorseCommand(
 		return
 	}
 
-	isBadLanguage := morse.ContainsBadLanguage(messageText)
+	isBadLanguage, reason := morse.ContainsBadLanguage(text)
 	if isBadLanguage {
-		logger.Printf("HandleMorseCommand: (%s) bad language: %v\n", client.deviceInfo.Id, messageText)
+		logger.Printf("HandleMorseCommand: (%s) bad language: %s in: %v\n", client.deviceInfo.Id, reason, text)
 	}
 	if isBadLanguage || client.deviceInfo.IsBad || client.shadowMuted {
 		client.hub.broadcastChannelCluster(
@@ -329,7 +364,12 @@ func handleMorseCommand(
 		}
 		messageUser(client, msgBytes, logger)
 	}
+	//update statistics
+	if client.stats != nil {
+		client.stats.messages++
+		client.stats.wpmSum += int64(wpm)
+	}
 	//wpm metrics
-	metrics.MessagesWpm.Observe(float64(cmd.Wpm))
+	metrics.MessagesWpm.Observe(float64(wpm))
 
 }

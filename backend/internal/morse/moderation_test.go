@@ -63,9 +63,9 @@ func TestContainsHateSpeech(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		result := ContainsBadLanguage(test.input)
+		result, reason := ContainsBadLanguage(test.input)
 		if result != test.expected {
-			t.Errorf("For input '%s', expected %v but got %v", test.input, test.expected, result)
+			t.Errorf("For input '%s', expected %v but got %v. reason: %s", test.input, test.expected, result, reason)
 		}
 	}
 }

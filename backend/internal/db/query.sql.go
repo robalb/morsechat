@@ -80,7 +80,7 @@ type CreateUserParams struct {
 	Username            string
 	Password            string
 	Callsign            string
-	Country             interface{}
+	Country             string
 	RegistrationSession string
 }
 
@@ -373,6 +373,53 @@ func (q *Queries) GetLastReports(ctx context.Context, arg GetLastReportsParams) 
 	return items, nil
 }
 
+const getSimpleStatsFromId = `-- name: GetSimpleStatsFromId :one
+SELECT met_users, met_countries_list, last_online_timestamp, wpm, messages FROM user_stats
+WHERE user_id = ? LIMIT 1
+`
+
+type GetSimpleStatsFromIdRow struct {
+	MetUsers            int64
+	MetCountriesList    string
+	LastOnlineTimestamp int64
+	Wpm                 int64
+	Messages            int64
+}
+
+func (q *Queries) GetSimpleStatsFromId(ctx context.Context, userID int64) (GetSimpleStatsFromIdRow, error) {
+	row := q.db.QueryRowContext(ctx, getSimpleStatsFromId, userID)
+	var i GetSimpleStatsFromIdRow
+	err := row.Scan(
+		&i.MetUsers,
+		&i.MetCountriesList,
+		&i.LastOnlineTimestamp,
+		&i.Wpm,
+		&i.Messages,
+	)
+	return i, err
+}
+
+const getStatsFromId = `-- name: GetStatsFromId :one
+SELECT id, user_id, met_users, met_users_sketch, met_countries_list, last_online_timestamp, wpm, messages FROM user_stats
+WHERE user_id = ? LIMIT 1
+`
+
+func (q *Queries) GetStatsFromId(ctx context.Context, userID int64) (UserStat, error) {
+	row := q.db.QueryRowContext(ctx, getStatsFromId, userID)
+	var i UserStat
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.MetUsers,
+		&i.MetUsersSketch,
+		&i.MetCountriesList,
+		&i.LastOnlineTimestamp,
+		&i.Wpm,
+		&i.Messages,
+	)
+	return i, err
+}
+
 const getUser = `-- name: GetUser :one
 SELECT id, username, password, callsign, country, settings, is_banned, is_verified, is_moderator, registration_session, registration_timestamp, last_online_timestamp FROM users
 WHERE username = ? LIMIT 1
@@ -505,8 +552,8 @@ type RecordBanActionParams struct {
 	BaduserID         sql.NullInt64
 	BaduserUsername   string
 	BaduserSession    string
-	ModeratorNotes    interface{}
-	Reason            interface{}
+	ModeratorNotes    string
+	Reason            string
 	IsBanRevert       int64
 }
 
@@ -541,10 +588,53 @@ UPDATE users SET settings = ? WHERE id = ?
 `
 
 type UpdateSettingsParams struct {
-	Settings interface{}
+	Settings string
 	ID       int64
 }
 
 func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (sql.Result, error) {
 	return q.db.ExecContext(ctx, updateSettings, arg.Settings, arg.ID)
+}
+
+const userStatsUpdate = `-- name: UserStatsUpdate :execresult
+INSERT INTO user_stats (
+		user_id,
+		met_users,
+		met_users_sketch,
+		met_countries_list,
+		last_online_timestamp,
+		wpm,
+		messages
+) VALUES (
+	?, ?, ?, ?, ?, ?, ?
+)
+ON CONFLICT(user_id) DO UPDATE SET
+    met_users             = excluded.met_users,
+    met_users_sketch      = excluded.met_users_sketch,
+    met_countries_list    = excluded.met_countries_list,
+    last_online_timestamp = excluded.last_online_timestamp,
+    wpm                   = excluded.wpm,
+    messages              = excluded.messages
+`
+
+type UserStatsUpdateParams struct {
+	UserID              int64
+	MetUsers            int64
+	MetUsersSketch      []byte
+	MetCountriesList    string
+	LastOnlineTimestamp int64
+	Wpm                 int64
+	Messages            int64
+}
+
+func (q *Queries) UserStatsUpdate(ctx context.Context, arg UserStatsUpdateParams) (sql.Result, error) {
+	return q.db.ExecContext(ctx, userStatsUpdate,
+		arg.UserID,
+		arg.MetUsers,
+		arg.MetUsersSketch,
+		arg.MetCountriesList,
+		arg.LastOnlineTimestamp,
+		arg.Wpm,
+		arg.Messages,
+	)
 }

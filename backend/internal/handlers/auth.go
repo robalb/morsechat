@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/mattn/go-sqlite3"
 	"github.com/robalb/morsechat/internal/argon2id"
 	"github.com/robalb/morsechat/internal/auth"
+	"github.com/robalb/morsechat/internal/config"
 	"github.com/robalb/morsechat/internal/db"
 	deviceid "github.com/robalb/morsechat/internal/godeviceid"
 	"github.com/robalb/morsechat/internal/morse"
@@ -121,6 +123,7 @@ func ServeRegister(
 			return
 		}
 		validation.RespondOk(w, AuthResponse{
+			Version:     config.Version,
 			IsAnonymous: jwtData.IsAnonymous,
 			IsAdmin:     jwtData.IsAdmin,
 			IsModerator: jwtData.IsModerator,
@@ -154,18 +157,20 @@ func ServeSessInit(
 		//If the user already has a session, just return the session data,
 		//But don't set any jwt cokie.
 		currentJwtData, err := auth.GetJwtData(r.Context())
+		var res db.User
+		//get user settings and country from the db if the user is not anonymous
+		if err == nil && !currentJwtData.IsAnonymous {
+			res, err = db.New(dbReadPool).GetUserFromId(r.Context(), currentJwtData.UserId)
+			if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				validation.RespondError(w, "Data query error", "", http.StatusBadRequest)
+				logger.Printf("ServeSessInit: data query error: %v", err.Error())
+				return
+			}
+		}
 		if err == nil {
 			var responseSettings *Settings = nil
 			responseCountry := "us"
-			//get user settings and country from the db if the user is not anonymous
 			if !currentJwtData.IsAnonymous {
-				queries := db.New(dbReadPool)
-				res, err := queries.GetUserFromId(r.Context(), currentJwtData.UserId)
-				if err != nil {
-					validation.RespondError(w, "Data query error", "", http.StatusBadRequest)
-					logger.Printf("ServeSessInit: data query error: %v", err.Error())
-					return
-				}
 				//update the device metadata, and handle banned user
 				device.SetUniqueIdentity(res.Username)
 				if res.IsBanned != 0 {
@@ -176,22 +181,19 @@ func ServeSessInit(
 					device.SetBanned()
 				}
 
-				responseCountry = res.Country.(string)
-				//parse json field
-				var userSettings Settings
-				userSettingsStr, ok := res.Settings.(string)
-				if !ok {
-					logger.Printf("ServeSessInit: json settings type assert faied: %v", ok)
-				} else if len(userSettingsStr) < 2 {
-					//There are not saved settings
-				} else if err := json.Unmarshal([]byte(userSettingsStr), &userSettings); err != nil {
-					logger.Printf("ServeSessInit: json settings unmarshall faied: %v", err.Error())
-				} else {
-					responseSettings = &userSettings
+				responseCountry = res.Country
+				if res.Settings != "" {
+					var userSettings Settings
+					if err := json.Unmarshal([]byte(res.Settings), &userSettings); err != nil {
+						logger.Printf("ServeSessInit: json settings unmarshal failed: %v", err.Error())
+					} else {
+						responseSettings = &userSettings
+					}
 				}
 			}
 
 			validation.RespondOk(w, AuthResponse{
+				Version:     config.Version,
 				IsAnonymous: currentJwtData.IsAnonymous,
 				IsAdmin:     currentJwtData.IsAdmin,
 				IsModerator: currentJwtData.IsModerator,
@@ -226,6 +228,7 @@ func ServeSessInit(
 			return
 		}
 		validation.RespondOk(w, AuthResponse{
+			Version:     config.Version,
 			IsAnonymous: jwtData.IsAnonymous,
 			IsAdmin:     jwtData.IsAdmin,
 			IsModerator: jwtData.IsModerator,
@@ -267,6 +270,7 @@ func ServeLogout(
 			return
 		}
 		validation.RespondOk(w, AuthResponse{
+			Version:     config.Version,
 			IsAnonymous: jwtData.IsAnonymous,
 			IsAdmin:     jwtData.IsAdmin,
 			IsModerator: jwtData.IsModerator,
@@ -343,17 +347,16 @@ func ServeLogin(
 			return
 		}
 
-		var userSettings Settings
-		var responseSettings *Settings = nil
-		userSettingsStr, ok := res.Settings.(string)
-		if !ok {
-			logger.Printf("ServeLogin: json settings type assert faied: %v", ok)
-		} else if len(userSettingsStr) < 2 {
-			//There are not saved settings
-		} else if err := json.Unmarshal([]byte(userSettingsStr), &userSettings); err != nil {
-			logger.Printf("ServeLogin: json settings unmarshall faied: %v", err.Error())
-		} else {
-			responseSettings = &userSettings
+		responseCountry := res.Country
+
+		var responseSettings *Settings
+		if res.Settings != "" {
+			var userSettings Settings
+			if err := json.Unmarshal([]byte(res.Settings), &userSettings); err != nil {
+				logger.Printf("ServeLogin: json settings unmarshal failed: %v", err.Error())
+			} else {
+				responseSettings = &userSettings
+			}
 		}
 
 		jwtData := auth.JwtData{
@@ -372,12 +375,13 @@ func ServeLogin(
 			return
 		}
 		validation.RespondOk(w, AuthResponse{
+			Version:     config.Version,
 			IsAnonymous: jwtData.IsAnonymous,
 			IsAdmin:     jwtData.IsAdmin,
 			IsModerator: jwtData.IsModerator,
 			Username:    jwtData.Username,
 			Callsign:    jwtData.Callsign,
-			Country:     res.Callsign,
+			Country:     responseCountry,
 			Settings:    responseSettings,
 		})
 	}

@@ -22,8 +22,8 @@ type BanAction struct {
 	BaduserID         sql.NullInt64
 	BaduserUsername   string
 	BaduserSession    string
-	ModeratorNotes    interface{}
-	Reason            interface{}
+	ModeratorNotes    string
+	Reason            string
 	IsBanRevert       int64
 }
 
@@ -50,7 +50,7 @@ type ReportAction struct {
 	BaduserID            sql.NullInt64
 	BaduserUsername      string
 	BaduserSession       string
-	Reason               interface{}
+	Reason               string
 	BadmessageTranscript string
 	BadmessageTimestamp  int64
 }
@@ -60,12 +60,23 @@ type User struct {
 	Username              string
 	Password              string
 	Callsign              string
-	Country               interface{}
-	Settings              interface{}
+	Country               string
+	Settings              string
 	IsBanned              int64
 	IsVerified            int64
 	IsModerator           int64
 	RegistrationSession   string
 	RegistrationTimestamp int64
 	LastOnlineTimestamp   int64
+}
+
+type UserStat struct {
+	ID                  int64
+	UserID              int64
+	MetUsers            int64
+	MetUsersSketch      []byte
+	MetCountriesList    string
+	LastOnlineTimestamp int64
+	Wpm                 int64
+	Messages            int64
 }

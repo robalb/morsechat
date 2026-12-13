@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 
@@ -12,13 +13,17 @@ import (
 )
 
 type ServeUserInfo_req struct {
-	Username string
+	Username string `json:"username" validate:"required,min=3,max=20"`
 }
 type ServeUserInfo_ok struct {
-	Username              string
-	Callsign              string
-	LastOnlineTimestamp   int64
-	RegistrationTimestamp int64
+	Username              string   `json:"username"`
+	Callsign              string   `json:"callsign"`
+	LastOnlineTimestamp   int64    `json:"last_online_timestamp"`
+	RegistrationTimestamp int64    `json:"registration_timestamp"`
+	MetUsers              int64    `json:"met_users"`
+	MetCountries          []string `json:"met_countries"`
+	Wpm                   int64    `json:"wpm"`
+	Messages              int64    `json:"messages"`
 }
 
 func ServeUserInfo(
@@ -34,22 +39,57 @@ func ServeUserInfo(
 		}
 
 		queries := db.New(dbReadPool)
-		res, err := queries.GetUser(r.Context(), req.Username)
+		user, err := queries.GetUser(r.Context(), req.Username)
 
+		if errors.Is(err, sql.ErrNoRows) {
+			validation.RespondError(w, "user_not_found", "", http.StatusNotFound)
+			return
+		}
 		if err != nil {
 			validation.RespondError(w, "Query failed", "", http.StatusInternalServerError)
 			logger.Printf("ServeUserInfo: query error: %v", err.Error())
 			return
 		}
 
-		resp := ServeUserInfo_ok{
-			Username:              res.Username,
-			Callsign:              res.Callsign,
-			LastOnlineTimestamp:   res.LastOnlineTimestamp,
-			RegistrationTimestamp: res.RegistrationTimestamp,
+		stats, err := queries.GetSimpleStatsFromId(r.Context(), user.ID)
+
+		if errors.Is(err, sql.ErrNoRows) {
+			// if the user has no stats yet, we can use an empty dummy
+			stats = db.GetSimpleStatsFromIdRow{}
+			stats.LastOnlineTimestamp = user.RegistrationTimestamp
+			stats.MetCountriesList = "[]"
+		} else if err != nil {
+			validation.RespondError(w, "Query failed", "", http.StatusInternalServerError)
+			logger.Printf("ServeUserInfo: stats query error: %v", err.Error())
+			return
 		}
-		validation.RespondOk(w, resp)
+
+		var metCountries []string
+		err = json.Unmarshal([]byte(stats.MetCountriesList), &metCountries)
+		if err != nil {
+			validation.RespondError(w, "Internal error", "", http.StatusInternalServerError)
+			logger.Printf("ServeUserInfo: failed metCountriesList unmarshal: %v", err.Error())
+			return
+		}
+
+		res := ServeUserInfo_ok{
+			Username:              user.Username,
+			Callsign:              user.Callsign,
+			RegistrationTimestamp: user.RegistrationTimestamp,
+			LastOnlineTimestamp:   stats.LastOnlineTimestamp,
+			MetUsers:              stats.MetUsers,
+			MetCountries:          metCountries,
+			Wpm:                   stats.Wpm,
+			Messages:              stats.Messages,
+		}
+
+		validation.RespondOk(w, res)
 	}
+}
+
+type ServeMe_ok struct {
+	Username string `json:"username"`
+	Callsign string `json:"callsign"`
 }
 
 func ServeMe(
@@ -57,30 +97,16 @@ func ServeMe(
 	dbReadPool *sql.DB,
 ) func(w http.ResponseWriter, r *http.Request) {
 	return func(w http.ResponseWriter, r *http.Request) {
-
 		jwtData, err := auth.GetJwtData(r.Context())
 		if err != nil {
-			validation.RespondError(w, "session error", "", http.StatusInternalServerError)
-			logger.Printf("ServeRegister: jwt data error: %v", err.Error())
+			logger.Printf("ServeMe: session error: %v", err.Error())
+			validation.RespondError(w, "Session error", "", http.StatusInternalServerError)
 			return
 		}
-
-		queries := db.New(dbReadPool)
-		res, err := queries.GetUserFromId(r.Context(), jwtData.UserId)
-
-		if err != nil {
-			validation.RespondError(w, "Query failed", "", http.StatusInternalServerError)
-			logger.Printf("ServeMe: query error: %v", err.Error())
-			return
-		}
-
-		resp := ServeUserInfo_ok{
-			Username:              res.Username,
-			Callsign:              res.Callsign,
-			LastOnlineTimestamp:   res.LastOnlineTimestamp,
-			RegistrationTimestamp: res.RegistrationTimestamp,
-		}
-		validation.RespondOk(w, resp)
+		validation.RespondOk(w, ServeMe_ok{
+			Username: jwtData.Username,
+			Callsign: jwtData.Callsign,
+		})
 	}
 }
 

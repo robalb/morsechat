@@ -36,7 +36,9 @@ navigate into the repository `cd morsechat`
 
 start the backend server in development mode `cd backend && go run -race cmd/morsechat/main.go`
 
-start vite in development mode `cd web && npm run dev`
+start vite in development mode `cd webapp && npm install && npm run dev`
+
+`webapp-harness/` drives the running app from a real browser: it keys morse with the keyboard, mouse, pen or touch, and records how the preview and the chat render it. See its README. This is useful for LLMs or Agents.
 
 These steps are enough to get a local version of the app running.
 The backend also includes unit, e2e, and fuzz tests, which you can run with the command `go test ./...`

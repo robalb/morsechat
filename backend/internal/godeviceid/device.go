@@ -48,6 +48,8 @@ type DeviceData struct {
 	//----------
 	Ipv4       string
 	HttpFinger string
+	TcpFinger  string
+	TlsFinger  string
 
 	//-------------
 	//External data
@@ -63,10 +65,12 @@ type DeviceData struct {
 type Config struct {
 	// the source for the client ip.
 	// leave empty to read from http.Request.RemoteAddr
-	ipHeaders    []string
-	vPNIsBad     bool
-	torIsBad     bool
-	offlineIsBad bool
+	ipHeaders       []string
+	fingerTcpHeader string
+	fingerTlsHeader string
+	vPNIsBad        bool
+	torIsBad        bool
+	offlineIsBad    bool
 
 	logger      *log.Logger
 	dbReadPool  *sql.DB
@@ -78,12 +82,16 @@ func NewConfig(
 	dbReadPool *sql.DB,
 	dbWritePool *sql.DB,
 	ipHeaders []string,
+	fingerTcpHeader string,
+	fingerTlsHeader string,
 ) *Config {
 	return &Config{
-		ipHeaders:    ipHeaders,
-		vPNIsBad:     true,
-		torIsBad:     true,
-		offlineIsBad: false,
+		ipHeaders:       ipHeaders,
+		fingerTlsHeader: fingerTlsHeader,
+		fingerTcpHeader: fingerTcpHeader,
+		vPNIsBad:        true,
+		torIsBad:        true,
+		offlineIsBad:    false,
 
 		logger:      logger,
 		dbReadPool:  dbReadPool,
@@ -103,6 +111,8 @@ func New(config *Config, r *http.Request) (d DeviceData, err error) {
 		IsTor:      false,
 		Ipv4:       getIp(r, config.ipHeaders),
 		HttpFinger: getHttpFinger(r),
+		TcpFinger:  r.Header.Get(config.fingerTcpHeader),
+		TlsFinger:  r.Header.Get(config.fingerTlsHeader),
 		config:     config,
 	}
 	if !isPublicIP(d.Ipv4) {

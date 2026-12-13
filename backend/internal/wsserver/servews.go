@@ -70,6 +70,20 @@ func (c *Client) readPump() {
 			bytes:  message,
 			client: c,
 		}
+		// Normally, the current goroutine is simply passing raw messages
+		// to the hub, and all the handling logic takes place in the hub.
+		// The only excetion are Messages types that broadcast morse code.
+		//
+		// I's theoretically possible to craft malicious morse sequences
+		// that will hang the decoding algorithm.
+		// Therefore, to avoid adversarial attacks, the first part of morse
+		// decoding happens in this goroutine, and the decoded data is then
+		// passed down to the remaining logic, in the hub.
+		// -- The downside of this approach is that the message handling
+		//    logic is now split in two places.
+		// -- The upside is that now, an attacker sending malicious morse
+		//    will only slow down their own dedicated receiver goroutine.
+		clientRequest.text, clientRequest.wpm, clientRequest.limited = c.decodeMorse(message)
 		c.hub.clientRequest <- clientRequest
 	}
 }
@@ -145,7 +159,7 @@ func ServeWsInit(
 			validation.RespondError(w, "ServeWsInit: invalid jwtData: "+err.Error(), "", http.StatusBadRequest)
 			return
 		}
-		logger.Printf("ServeWsInit: (%v) Connecting user with data: %v ", device.Id, jwtData)
+		logger.Printf("ServeWsInit: (%v) Connecting user with data: %v tls: %s tcp: %s", device.Id, jwtData, device.TlsFinger, device.TcpFinger)
 
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
@@ -161,6 +175,9 @@ func ServeWsInit(
 			channel:              "",
 			isTyping:             false,
 			lastMessageTimestamp: time.Now().Add(-config_ratelimitSeconds), //no ratelimit on the first message
+		}
+		if !jwtData.IsAnonymous {
+			client.stats = newMetStats(jwtData.UserId)
 		}
 		client.hub.register <- client
 

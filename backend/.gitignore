@@ -4,5 +4,4 @@ tmp/
 *.sqlite-wal
 main
 filters/
-stress/
 
