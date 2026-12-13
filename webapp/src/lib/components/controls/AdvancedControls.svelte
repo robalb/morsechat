@@ -11,10 +11,9 @@
 
   const modeDescriptions: Record<KeyMode, string> = {
     straight:
-	  'Straight mode is the simplest form of Morse code keying, where each press and release of the key directly controls the transmission of a tone. '+
-      'The letters you type are detected only if you type exactly at the speed you set in the WMP (words per minute) slider',
+	  'Straight mode is the simplest form of Morse code keying, where each press and release of the key directly controls the transmission of a tone.',
     yambic:
-	  'Iambic A mode uses two keys (paddles), one for dots and one for dashes. Holding both paddles automatically alternates between dots and dashes. '+
+	  'Iambic A mode uses two keys (called paddles), one for dots and one for dashes. Holding both paddles automatically alternates between dots and dashes. '+
       'The speed at which the paddles repeat can be set with the WPM (words per minute) slider.',
     yambic_b:
 	  'Iambic B mode is similar to Iambic A. It also uses two paddles and automatically alternates between dots and dashes when both are held. '+
@@ -37,7 +36,7 @@
   <div class="radio-row">
     <FormField>
       <Radio bind:group={user.settings.key_mode} value="straight" />
-      {#snippet label()}straight (fixed wpm){/snippet}
+      {#snippet label()}straight{/snippet}
     </FormField>
     <FormField>
       <Radio bind:group={user.settings.key_mode} value="yambic" />
@@ -73,7 +72,6 @@
   .mode-description {
     padding: 0.6rem 0.75rem;
     border: 1px solid rgba(255, 255, 255, 0.16);
-    border-left: 3px solid rgba(255, 255, 255, 0.38);
     border-radius: 4px;
     color: rgba(255, 255, 255, 0.7);
     font-size: 0.8rem;
