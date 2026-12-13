@@ -47,7 +47,9 @@ CREATE TABLE IF NOT EXISTS user_stats (
   met_users              INTEGER NOT NULL DEFAULT 0,
   met_users_sketch		 BLOB NOT NULL,              -- HyperLogLog Bytes
   met_countries_list     TEXT NOT NULL DEFAULT '[]', -- JSON
-  last_online_timestamp  INTEGER NOT NULL DEFAULT (unixepoch())
+  last_online_timestamp  INTEGER NOT NULL DEFAULT (unixepoch()),
+  wpm                    INTEGER NOT NULL DEFAULT 0,
+  messages               INTEGER NOT NULL DEFAULT 0
 ) STRICT;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_user_stats_user_id
   ON user_stats (user_id);

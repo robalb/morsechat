@@ -73,15 +73,17 @@ func (c *Client) readPump() {
 		// Normally, the current goroutine is simply passing raw messages
 		// to the hub, and all the handling logic takes place in the hub.
 		// The only excetion are Messages types that broadcast morse code.
-		// This is because it's teoretically possible to craft malicious
-		// morse code sequences that will hang the decoding algorithm.
-		// Therefore, to avoid adversarial attacks, the morse decoding
-		// happens in this goroutine.
-		//   The downside of this approach is that message handling logic
-		// is now duplicated this unexpected place.
-		//   The upside is that now, an attacker sending malicious morse
-		// will only slow down their own dedicated receiver goroutine.
-		clientRequest.text, clientRequest.limited = c.decodeMorse(message)
+		//
+		// I's theoretically possible to craft malicious morse sequences
+		// that will hang the decoding algorithm.
+		// Therefore, to avoid adversarial attacks, the first part of morse
+		// decoding happens in this goroutine, and the decoded data is then
+		// passed down to the remaining logic, in the hub.
+		// -- The downside of this approach is that the message handling
+		//    logic is now split in two places.
+		// -- The upside is that now, an attacker sending malicious morse
+		//    will only slow down their own dedicated receiver goroutine.
+		clientRequest.text, clientRequest.wpm, clientRequest.limited = c.decodeMorse(message)
 		c.hub.clientRequest <- clientRequest
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"log"
 	"maps"
+	"math"
 	"slices"
 	"time"
 
@@ -19,6 +20,8 @@ type metStats struct {
 	userId    int64
 	sketch    *hyperloglog.Sketch
 	countries map[string]struct{}
+	messages  int64
+	wpmSum    int64
 }
 
 func newMetStats(userId int64) *metStats {
@@ -85,15 +88,23 @@ func flushStats(dbWritePool *sql.DB, batch []*metStats) error {
 			for _, c := range oldCountries {
 				s.countries[c] = struct{}{}
 			}
+			s.messages += row.Messages
+			s.wpmSum += row.Wpm * row.Messages
 		}
 		sketch, _ := s.sketch.MarshalBinary()
 		countries, _ := json.Marshal(slices.Sorted(maps.Keys(s.countries)))
+		wpm := int64(0)
+		if s.messages > 0 {
+			wpm = int64(math.Round(float64(s.wpmSum) / float64(s.messages)))
+		}
 		_, err = queries.UserStatsUpdate(ctx, db.UserStatsUpdateParams{
 			UserID:              s.userId,
 			MetUsers:            int64(s.sketch.Estimate()),
 			MetUsersSketch:      sketch,
 			MetCountriesList:    string(countries),
 			LastOnlineTimestamp: now,
+			Wpm:                 wpm,
+			Messages:            s.messages,
 		})
 		if err != nil {
 			return err

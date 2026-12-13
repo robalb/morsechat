@@ -52,10 +52,18 @@ func TestTranslate(t *testing.T) {
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			result := Translate(test.keyTimes, test.dialect)
+			result, _ := Translate(test.keyTimes, test.dialect)
 			if result != test.expected {
 				t.Errorf("expected %q, got %q", test.expected, result)
 			}
 		})
+	}
+}
+
+func TestTranslateWpm(t *testing.T) {
+	keyTimes := []int{100, 90, 300, 310, 300, 90, 100, 90, 100, 90, 100, 700, 300, 90, 100, 90, 300, 90, 100}
+	text, wpm := Translate(keyTimes, "international")
+	if text != "ab c" || wpm != 12 {
+		t.Fatalf("expected \"ab c\" at 12 wpm, got %q at %d wpm", text, wpm)
 	}
 }

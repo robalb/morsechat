@@ -53,7 +53,7 @@ func main() {
 			}
 			r.States = append(r.States, [4]any{strings.Join(codes, " "), chars.String(), d.Pending, deadline})
 		}
-		r.Text = morse.Translate(m.Timings, m.Dialect)
+		r.Text, _ = morse.Translate(m.Timings, m.Dialect)
 		if err := out.Encode(r); err != nil {
 			panic(err)
 		}

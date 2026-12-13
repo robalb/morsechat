@@ -392,7 +392,7 @@ func (q *Queries) GetSimpleStatsFromId(ctx context.Context, userID int64) (GetSi
 }
 
 const getStatsFromId = `-- name: GetStatsFromId :one
-SELECT id, user_id, met_users, met_users_sketch, met_countries_list, last_online_timestamp FROM user_stats
+SELECT id, user_id, met_users, met_users_sketch, met_countries_list, last_online_timestamp, wpm, messages FROM user_stats
 WHERE user_id = ? LIMIT 1
 `
 
@@ -406,6 +406,8 @@ func (q *Queries) GetStatsFromId(ctx context.Context, userID int64) (UserStat, e
 		&i.MetUsersSketch,
 		&i.MetCountriesList,
 		&i.LastOnlineTimestamp,
+		&i.Wpm,
+		&i.Messages,
 	)
 	return i, err
 }
@@ -592,15 +594,19 @@ INSERT INTO user_stats (
 		met_users,
 		met_users_sketch,
 		met_countries_list,
-		last_online_timestamp
+		last_online_timestamp,
+		wpm,
+		messages
 ) VALUES (
-	?, ?, ?, ?, ?
+	?, ?, ?, ?, ?, ?, ?
 )
 ON CONFLICT(user_id) DO UPDATE SET
     met_users             = excluded.met_users,
     met_users_sketch      = excluded.met_users_sketch,
     met_countries_list    = excluded.met_countries_list,
-    last_online_timestamp = excluded.last_online_timestamp
+    last_online_timestamp = excluded.last_online_timestamp,
+    wpm                   = excluded.wpm,
+    messages              = excluded.messages
 `
 
 type UserStatsUpdateParams struct {
@@ -609,6 +615,8 @@ type UserStatsUpdateParams struct {
 	MetUsersSketch      []byte
 	MetCountriesList    string
 	LastOnlineTimestamp int64
+	Wpm                 int64
+	Messages            int64
 }
 
 func (q *Queries) UserStatsUpdate(ctx context.Context, arg UserStatsUpdateParams) (sql.Result, error) {
@@ -618,5 +626,7 @@ func (q *Queries) UserStatsUpdate(ctx context.Context, arg UserStatsUpdateParams
 		arg.MetUsersSketch,
 		arg.MetCountriesList,
 		arg.LastOnlineTimestamp,
+		arg.Wpm,
+		arg.Messages,
 	)
 }

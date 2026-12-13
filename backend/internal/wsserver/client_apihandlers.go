@@ -49,6 +49,7 @@ func clientRequestMux(
 			cmd.Body,
 			message.client,
 			message.text,
+			message.wpm,
 			message.limited,
 			ctx,
 			logger,
@@ -213,24 +214,25 @@ func handleTypingCommand(
 }
 
 // decodeMorse applies the rate limit to a morse message, then decodes it.
-// This function runs in the client's readPump and not in the hub,
-// since decoding a long message could hang the hub.
-func (c *Client) decodeMorse(message []byte) (text string, limited bool) {
-	var request ClientRequestCommand
-	var cmd CommandMorse
+// This function runs in the client's readPump, and passes the decoded
+// data down to handleMorseCommand.
+func (c *Client) decodeMorse(message []byte) (text string, wpm int, limited bool) {
 	// If this is not a Morse code broadcast message, leave
-	if json.Unmarshal(message, &request) != nil || request.Type != "message" || json.Unmarshal(request.Body, &cmd) != nil {
-		return "", false
+	var request ClientRequestCommand
+	if json.Unmarshal(message, &request) != nil || request.Type != "message" {
+		return "", 0, false
 	}
-
-	// If the user is not in a channel, leave
+	var cmd CommandMorse
+	if json.Unmarshal(request.Body, &cmd) != nil {
+		return "", 0, false
+	}
 
 	messageDuration, _, _ := morse.Measure(cmd.Message)
 
 	//ratelimiting logic: Min seconds between each message sent,
 	// which doubles if the user is suspiciously fast,
 	cooldownTime := config_ratelimitSeconds
-	if cmd.Wpm > 30 {
+	if c.lastMessageWpm > 30 {
 		cooldownTime += cooldownTime
 	}
 	if c.userInfo.IsAnonymous {
@@ -241,16 +243,18 @@ func (c *Client) decodeMorse(message []byte) (text string, limited bool) {
 	}
 	delta := time.Since(c.lastMessageTimestamp)
 	if delta < cooldownTime || delta < time.Duration(messageDuration)*time.Millisecond {
-		return "", true
+		return "", 0, true
 	}
 	c.lastMessageTimestamp = time.Now()
-	return morse.Translate(cmd.Message, cmd.Dialect), false
+	text, c.lastMessageWpm = morse.Translate(cmd.Message, cmd.Dialect)
+	return text, c.lastMessageWpm, false
 }
 
 func handleMorseCommand(
 	rawCmd json.RawMessage,
 	client *Client,
 	text string,
+	wpm int,
 	limited bool,
 	ctx context.Context,
 	logger *log.Logger,
@@ -360,7 +364,12 @@ func handleMorseCommand(
 		}
 		messageUser(client, msgBytes, logger)
 	}
+	//update statistics
+	if client.stats != nil {
+		client.stats.messages++
+		client.stats.wpmSum += int64(wpm)
+	}
 	//wpm metrics
-	metrics.MessagesWpm.Observe(float64(cmd.Wpm))
+	metrics.MessagesWpm.Observe(float64(wpm))
 
 }

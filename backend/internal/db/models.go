@@ -77,4 +77,6 @@ type UserStat struct {
 	MetUsersSketch      []byte
 	MetCountriesList    string
 	LastOnlineTimestamp int64
+	Wpm                 int64
+	Messages            int64
 }

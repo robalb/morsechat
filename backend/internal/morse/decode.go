@@ -2,6 +2,7 @@ package morse
 
 import (
 	"maps"
+	"math"
 	"strings"
 )
 
@@ -113,7 +114,7 @@ func Measure(keyTimes []int) (timeLength int, end int, malformed bool) {
 }
 
 // Translate decodes Morse code timings into text
-func Translate(keyTimes []int, dialect string) string {
+func Translate(keyTimes []int, dialect string) (string, int) {
 	_, end, _ := Measure(keyTimes)
 	d := NewDecoder(dialect)
 	t := 0.0
@@ -131,8 +132,22 @@ func Translate(keyTimes []int, dialect string) string {
 	}
 
 	var decoded strings.Builder
-	for _, letter := range d.Letters() {
+	units := 0
+	letters := d.Letters()
+	for i, letter := range letters {
 		decoded.WriteString(letter.Char)
+		if letter.Code == " " {
+			units += 7
+			continue
+		}
+		if i > 0 && letters[i-1].Code != " " {
+			units += 3
+		}
+		units += len(letter.Code) - 1 + strings.Count(letter.Code, ".") + 3*strings.Count(letter.Code, "-")
 	}
-	return strings.Join(strings.Fields(decoded.String()), " ")
+	wpm := 0
+	if t > 0 {
+		wpm = int(math.Round(1200 * float64(units) / t))
+	}
+	return strings.Join(strings.Fields(decoded.String()), " "), wpm
 }

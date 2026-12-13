@@ -51,6 +51,7 @@ type ClientRequest struct {
 	// Set by the readPump for morse messages: the decoded text,
 	// and whether the rate limit rejected the message
 	text    string
+	wpm     int
 	limited bool
 }
 type ClientRequestCommand struct {
@@ -82,8 +83,8 @@ type Client struct {
 
 	shadowMuted bool
 
-	// the last time the user sent a message. Only used by the readPump
 	lastMessageTimestamp time.Time
+	lastMessageWpm       int
 
 	stats *metStats
 }

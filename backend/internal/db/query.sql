@@ -48,15 +48,19 @@ INSERT INTO user_stats (
 		met_users,
 		met_users_sketch,
 		met_countries_list,
-		last_online_timestamp
+		last_online_timestamp,
+		wpm,
+		messages
 ) VALUES (
-	?, ?, ?, ?, ?
+	?, ?, ?, ?, ?, ?, ?
 )
 ON CONFLICT(user_id) DO UPDATE SET
     met_users             = excluded.met_users,
     met_users_sketch      = excluded.met_users_sketch,
     met_countries_list    = excluded.met_countries_list,
-    last_online_timestamp = excluded.last_online_timestamp;
+    last_online_timestamp = excluded.last_online_timestamp,
+    wpm                   = excluded.wpm,
+    messages              = excluded.messages;
 
 
 /* name: CreateReport :execresult */

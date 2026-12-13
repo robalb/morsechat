@@ -224,12 +224,28 @@ func TestShadowMutedMorseBroadcast(t *testing.T) {
 }
 
 func TestDecodeMorseRateLimit(t *testing.T) {
-	client := &Client{userInfo: auth.JwtData{IsAnonymous: true}}
+	client := &Client{userInfo: auth.JwtData{IsAnonymous: true}, channel: "presence-ch1"}
 	message := []byte(`{"type":"message","body":{"dialect":"international","wpm":20,"frequency":600,"message":[60]}}`)
-	if text, limited := client.decodeMorse(message); text != "e" || limited {
-		t.Fatalf("first message: expected \"e\", got %q (limited: %v)", text, limited)
+	if text, wpm, limited := client.decodeMorse(message); text != "e" || wpm != 20 || limited {
+		t.Fatalf("first message: expected \"e\" at 20 wpm, got %q at %d wpm (limited: %v)", text, wpm, limited)
 	}
-	if text, limited := client.decodeMorse(message); text != "" || !limited {
+	if text, _, limited := client.decodeMorse(message); text != "" || !limited {
 		t.Fatalf("second message: expected the rate limit, got %q (limited: %v)", text, limited)
+	}
+}
+
+func TestDecodeMorseFastMessageCooldown(t *testing.T) {
+	client := &Client{channel: "presence-ch1"}
+	message := []byte(`{"type":"message","body":{"dialect":"international","wpm":20,"frequency":600,"message":[30]}}`)
+	if _, wpm, limited := client.decodeMorse(message); wpm != 40 || limited {
+		t.Fatalf("first message: expected 40 wpm, got %d wpm (limited: %v)", wpm, limited)
+	}
+	client.lastMessageTimestamp = time.Now().Add(-2*config_ratelimitSeconds + time.Second)
+	if _, _, limited := client.decodeMorse(message); !limited {
+		t.Fatal("a message sent before twice the cooldown after a fast message was not rate limited")
+	}
+	client.lastMessageTimestamp = time.Now().Add(-2 * config_ratelimitSeconds)
+	if _, _, limited := client.decodeMorse(message); limited {
+		t.Fatal("a message sent after twice the cooldown after a fast message was rate limited")
 	}
 }
