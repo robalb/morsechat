@@ -140,6 +140,9 @@ LIMIT 1;
 /* name: UpdateSettings :execresult */
 UPDATE users SET settings = ? WHERE id = ?;
 
+/* name: UpdatePassword :execresult */
+UPDATE users SET password = ? WHERE id = ?;
+
 /* name: UpdateBanned :execresult */
 UPDATE users SET is_banned = ? WHERE id = ?;
 

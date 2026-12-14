@@ -12,7 +12,6 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"runtime"
 	"strings"
 
 	"golang.org/x/crypto/argon2"
@@ -34,19 +33,14 @@ var (
 )
 
 // DefaultParams provides some sane default parameters for hashing passwords.
-//
-// Follows recommendations given by the Argon2 RFC:
-// "The Argon2id variant with t=1 and maximum available memory is RECOMMENDED as a
-// default setting for all environments. This setting is secure against side-channel
-// attacks and maximizes adversarial costs on dedicated bruteforce hardware.""
-//
-// The default parameters should generally be used for development/testing purposes
-// only. Custom parameters should be set for production applications depending on
-// available memory/CPU resources and business requirements.
+// These parameters are currently set to the 2026 OWASP minimum recomendation. See:
+// https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+// Note: changes in these parameters will cause user passwords to be automatically
+// rehashed on new logins.
 var DefaultParams = &Params{
-	Memory:      64 * 1024,
-	Iterations:  1,
-	Parallelism: uint8(runtime.NumCPU()),
+	Memory:      19 * 1024,
+	Iterations:  2,
+	Parallelism: 1,
 	SaltLength:  16,
 	KeyLength:   32,
 }

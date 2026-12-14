@@ -583,6 +583,19 @@ func (q *Queries) UpdateBanned(ctx context.Context, arg UpdateBannedParams) (sql
 	return q.db.ExecContext(ctx, updateBanned, arg.IsBanned, arg.ID)
 }
 
+const updatePassword = `-- name: UpdatePassword :execresult
+UPDATE users SET password = ? WHERE id = ?
+`
+
+type UpdatePasswordParams struct {
+	Password string
+	ID       int64
+}
+
+func (q *Queries) UpdatePassword(ctx context.Context, arg UpdatePasswordParams) (sql.Result, error) {
+	return q.db.ExecContext(ctx, updatePassword, arg.Password, arg.ID)
+}
+
 const updateSettings = `-- name: UpdateSettings :execresult
 UPDATE users SET settings = ? WHERE id = ?
 `

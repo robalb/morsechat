@@ -327,7 +327,7 @@ func ServeLogin(
 			return
 		}
 
-		match, err := argon2id.ComparePasswordAndHash(reqData.Password, res.Password)
+		match, params, err := argon2id.CheckHash(reqData.Password, res.Password)
 		if err != nil {
 			validation.RespondError(w, "User login failed", "", http.StatusBadRequest)
 			logger.Printf("ServeLogin: argon2id compare error: %v", err.Error())
@@ -336,6 +336,19 @@ func ServeLogin(
 		if !match {
 			validation.RespondError(w, "invalid_credentials", "", http.StatusBadRequest)
 			return
+		}
+
+		if *params != *argon2id.DefaultParams {
+			hash, err := argon2id.CreateHash(reqData.Password, argon2id.DefaultParams)
+			if err == nil {
+				_, err = db.New(dbWritePool).UpdatePassword(r.Context(), db.UpdatePasswordParams{
+					Password: hash,
+					ID:       res.ID,
+				})
+			}
+			if err != nil {
+				logger.Printf("ServeLogin: password rehash failed: %v", err.Error())
+			}
 		}
 
 		device.SetUniqueIdentity(res.Username)
