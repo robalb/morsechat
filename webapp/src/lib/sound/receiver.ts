@@ -1,5 +1,6 @@
 import { BeamDecoder } from '$lib/morse/beam';
-import { render } from '$lib/morse/decode';
+import { describe, label, type Segment } from '$lib/morse/abbreviations';
+import { highlight, render } from '$lib/morse/decode';
 import type { MessageMorse } from '$lib/socket/types';
 import { user } from '$lib/state/session.svelte';
 import { scrollDown } from '$lib/utils/chatDom';
@@ -10,6 +11,18 @@ import { DEFAULT_FREQUENCY, Tone } from './audio';
 export type SoundPermission = (callsign: string) => boolean | undefined;
 
 const active = new Set<() => void>();
+
+function toNode({ text, abbreviation }: Segment): Node {
+  if (!abbreviation) return document.createTextNode(text);
+  const span = document.createElement('span');
+  span.className = abbreviation.overline ? 'abbr overline' : 'abbr';
+  span.tabIndex = 0;
+  span.setAttribute('role', 'button');
+  span.dataset.word = abbreviation.word;
+  span.dataset.meaning = describe(abbreviation);
+  span.textContent = label(text, abbreviation);
+  return span;
+}
 
 export function playMessage(
   message: MessageMorse,
@@ -60,10 +73,11 @@ export function playMessage(
       tone.off();
     }
 
-    morse.innerText = render(decoder, false);
-    text.innerText = render(decoder, true);
-
     const next = i < buffer.length ? t + buffer[i] : decoder.nextDeadline();
+    morse.innerText = render(decoder, false);
+    if (message.prosigns && user.settings.explain_prosigns) text.replaceChildren(...highlight(decoder, next === null).map(toNode));
+    else text.innerText = render(decoder, true);
+
     if (next === null) {
       stop();
       return;

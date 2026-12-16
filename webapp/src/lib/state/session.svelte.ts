@@ -11,6 +11,7 @@ import type {
 import { enqueueSnackbar } from '$lib/components/snackbar/snackbar.svelte';
 import { checkVersion } from '$lib/pwa/serviceWorker.svelte';
 import { frequencyFromCallsign } from '$lib/sound/audio';
+import { dialects } from '$lib/utils/dialects';
 
 import type { ApiState, UserState } from './types';
 
@@ -23,6 +24,8 @@ const initialSettings: Settings = {
   key_mode: 'straight',
   show_readable: true,
   left_is_dot: true,
+  explain_prosigns: true,
+  transmit_prosigns: false,
   submit_delay: 12,
   keybinds: {
     straight: ['space', 'c'],
@@ -103,6 +106,8 @@ function applyAuthResponse(res: AuthResponse) {
   if (res.settings) {
     user.settings = {
       ...res.settings,
+      dialect: Object.hasOwn(dialects, res.settings.dialect) ? res.settings.dialect : 'international',
+      explain_prosigns: res.settings.explain_prosigns ?? true,
       key_mode: normalizeKeyMode(res.settings.key_mode),
       keybinds: normalizeKeybinds(res.settings.keybinds),
     };

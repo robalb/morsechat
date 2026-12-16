@@ -1,5 +1,6 @@
 <script lang="ts">
   import Select, { Option } from '@smui/select';
+  import Switch from '@smui/switch';
 
   import { user } from '$lib/state/session.svelte';
   import { dialects } from '$lib/utils/dialects';
@@ -37,6 +38,14 @@
         <Option value={name}>{dialects[name].name}</Option>
       {/each}
     </Select>
+  </div>
+  <div class="control-row">
+    <p>explain prosigns and abbreviations</p>
+    <Switch bind:checked={user.settings.explain_prosigns} color="secondary" icons={false} />
+  </div>
+  <div class="control-row">
+    <p>transmit prosigns and abbreviations</p>
+    <Switch bind:checked={user.settings.transmit_prosigns} color="secondary" icons={false} />
   </div>
 </div>
 

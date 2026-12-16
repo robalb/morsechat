@@ -21,6 +21,7 @@ type CommandMorse struct {
 	Wpm       int    `json:"wpm"`
 	Message   []int  `json:"message"`
 	Frequency int    `json:"frequency"`
+	Prosigns  bool   `json:"prosigns"`
 }
 
 //------------------------
@@ -73,6 +74,7 @@ type MessageMorse struct {
 	Wpm       int    `json:"wpm"`
 	Frequency int    `json:"frequency"`
 	Message   []int  `json:"message"`
+	Prosigns  bool   `json:"prosigns"`
 	Signature string `json:"signature"`
 }
 

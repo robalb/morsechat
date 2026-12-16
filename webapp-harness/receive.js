@@ -99,6 +99,12 @@ try {
   const typed = analyzeTrack({ renders: preview, readable, expected: expectedFor(msg, readable) }, { inputs, dot });
   const agree = normalize(typed.final) === normalize(readable ? text.final : morse.final);
 
+  const highlights = (renders) =>
+    renders.map((render) => render.marked ?? []).filter((marked, i, all) => i === 0 || marked.join() !== all[i - 1].join());
+  const grows = (states) => states.every((marked, i) => i === 0 || states[i - 1].every((word, j) => marked[j] === word));
+  const shown = highlights(received);
+  const describeHighlights = (states) => states.map((marked) => `[${marked.join(' ')}]`).join(' → ');
+
   const keyed = msg.words ? wordsToMorse(msg.words) : msg.planned.join(',');
   const report = [
     `receive on ${values.channel}: ${sender.callsign} → ${receiver.callsign}, ${values.direct ? 'sent directly' : `${values.input} / ${mode}`}, ${settings.wpm} wpm (dot ${dot}ms), ${settings.dialect}`,
@@ -107,6 +113,8 @@ try {
     ...(values.direct ? [] : describeTrack('preview', typed)),
     ...describeTrack('text', text),
     ...describeTrack('morse', morse),
+    values.prosigns ? `  ${grows(shown) ? '✓' : '✗'} highlights ${describeHighlights(shown)}` : null,
+    values.prosigns && !values.direct ? `  preview   highlights ${describeHighlights(highlights(preview.filter((render) => render.text)))}` : null,
     values.direct ? null : `  ${agree ? '✓' : '✗'} the sender's preview and the receiver's ${readable ? 'text' : 'morse'} ${agree ? 'agree' : 'disagree'}`,
     ...system.map((line) => `  system    ${line}`),
     ...[...sender.errors, ...receiver.errors].map((error) => `  ⚠ page    ${error}`),
@@ -139,7 +147,7 @@ try {
   console.log(`  log       ${base}.json ${base}.txt${values.screenshot ? ` ${base}.png` : ''}`);
   if (values.timeline) console.log(`\n${sections.slice(1).join('\n\n')}`);
   ok = Boolean(arrived) && text.match !== false && morse.match !== false &&
-    text.rewrites.length === 0 && morse.rewrites.length === 0 && (values.direct || agree);
+    text.rewrites.length === 0 && morse.rewrites.length === 0 && (values.direct || agree) && (!values.prosigns || grows(shown));
 } finally {
   await browser.close();
 }

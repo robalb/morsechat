@@ -71,7 +71,6 @@
 
   .mode-description {
     padding: 0.6rem 0.75rem;
-    border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 4px;
     color: rgba(255, 255, 255, 0.7);
     font-size: 0.8rem;

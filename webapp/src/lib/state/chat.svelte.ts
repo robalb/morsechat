@@ -258,6 +258,7 @@ export async function sendMorseMessage(message: number[]): Promise<void> {
       dialect: user.settings.dialect,
       wpm: user.settings.wpm,
       frequency: user.settings.key_frequency,
+      prosigns: user.settings.transmit_prosigns,
     });
   });
 

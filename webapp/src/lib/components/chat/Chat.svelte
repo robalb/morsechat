@@ -210,23 +210,23 @@
     cursor: pointer;
   }
 
-  .chatContent :global(span:nth-child(1)) {
+  .chatContent :global(p > span:nth-child(1)) {
     margin-right: 1rem;
     color: var(--blue-2);
   }
 
-  .chatContent :global(span:nth-child(2)) {
+  .chatContent :global(p > span:nth-child(2)) {
     display: inline;
     color: white;
   }
-  .chatContent :global(span:nth-child(3)) {
+  .chatContent :global(p > span:nth-child(3)) {
     display: none;
     color: white;
   }
-  .chatContent.showText :global(span:nth-child(2)) {
+  .chatContent.showText :global(p > span:nth-child(2)) {
     display: none;
   }
-  .chatContent.showText :global(span:nth-child(3)) {
+  .chatContent.showText :global(p > span:nth-child(3)) {
     display: inline;
   }
 </style>

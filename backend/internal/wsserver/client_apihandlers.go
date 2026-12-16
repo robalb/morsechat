@@ -327,6 +327,7 @@ func handleMorseCommand(
 		Wpm:       cmd.Wpm,
 		Frequency: cmd.Frequency,
 		Message:   cmd.Message,
+		Prosigns:  cmd.Prosigns,
 		Signature: signature,
 	}
 	msgBytes, err := json.Marshal(msg)

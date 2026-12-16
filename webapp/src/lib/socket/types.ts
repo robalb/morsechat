@@ -19,6 +19,7 @@ export interface MorseMessageBody {
   /** alternating key-down / key-up durations in ms */
   message: number[];
   frequency: number;
+  prosigns: boolean;
 }
 
 export interface CommandMorse {
@@ -88,6 +89,7 @@ export interface MessageMorse {
   wpm: number;
   frequency: number;
   message: number[];
+  prosigns: boolean;
   /** encrypted proof of who sent it; what a report is filed against */
   signature: string;
 }

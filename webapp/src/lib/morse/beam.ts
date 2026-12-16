@@ -45,7 +45,7 @@ export class BeamDecoder extends Decoder {
 
   constructor(dialect: Dialect) {
     super(dialect);
-    this.#prefixes = new Set(Object.keys(dialect.table).flatMap((code) => [...code].map((_, i) => code.slice(0, i + 1))));
+    this.#prefixes = new Set(Object.keys(this.dialect.table).flatMap((code) => [...code].map((_, i) => code.slice(0, i + 1))));
   }
 
   down(t: number) {

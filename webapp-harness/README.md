@@ -34,7 +34,8 @@ node type.js --input all --mode all              # every input × straight, iamb
 node type.js --mode iambic,iambic-b --squeeze --input keyboard,touch
 node type.js --view morse                        # the preview showing dots and dashes
 node type.js --dialect russian --text "привет"
-node type.js --morse "...---..." --dialect temp_prosign
+node type.js --morse "-.-. --.-"                 # raw morse instead of text
+node receive.js --prosigns --text "cq cq de k1abc k"   # highlights, as the receiver sees them
 node type.js --timings 110,110,330,330,110       # a raw key buffer, e.g. one a user sent
 node type.js --wobble 0.2 --seed 3               # a less regular hand
 node type.js --timeline                          # also print every render

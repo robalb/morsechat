@@ -11,6 +11,7 @@ export const MESSAGE_OPTIONS = {
   timings: { type: 'string' },
   expect: { type: 'string' },
   mode: { type: 'string', default: 'straight' },
+  prosigns: { type: 'boolean', default: false },
   squeeze: { type: 'boolean', default: false },
   wpm: { type: 'string', default: '12' },
   dialect: { type: 'string', default: 'international' },
@@ -80,6 +81,7 @@ export function appSettings(values, mode) {
     wpm: Number(values.wpm),
     dialect: values.dialect,
     show_readable: values.view !== 'morse',
+    transmit_prosigns: values.prosigns,
   };
   if (values['submit-delay']) settings.submit_delay = Number(values['submit-delay']);
   return settings;

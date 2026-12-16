@@ -48,6 +48,8 @@ export interface Settings {
   key_mode: KeyMode;
   show_readable: boolean;
   left_is_dot: boolean;
+  explain_prosigns: boolean;
+  transmit_prosigns: boolean;
   /** 5-50 */
   submit_delay: number;
   keybinds: Keybinds;

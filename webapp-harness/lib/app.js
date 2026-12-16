@@ -74,9 +74,11 @@ export function recordPreview(page) {
     let last = null;
     const snap = () => {
       const text = node.textContent ?? '';
-      if (text === last) return;
-      last = text;
-      log.push({ t: Date.now(), text, buffer: [...window.morsechat.keyer.decoder.timings] });
+      const marked = [...node.querySelectorAll('.abbr')].map((abbr) => abbr.textContent);
+      const key = JSON.stringify([text, marked]);
+      if (key === last) return;
+      last = key;
+      log.push({ t: Date.now(), text, marked, buffer: [...window.morsechat.keyer.decoder.timings] });
     };
     new MutationObserver(snap).observe(node, { characterData: true, childList: true, subtree: true });
     snap();
@@ -98,8 +100,9 @@ export function recordChat(page) {
         callsign: paragraph.dataset.callsign,
         morse: morse?.textContent ?? '',
         text: text?.textContent ?? '',
+        marked: [...(text?.querySelectorAll('.abbr') ?? [])].map((abbr) => abbr.textContent),
       };
-      const key = JSON.stringify([entry.callsign, entry.morse, entry.text]);
+      const key = JSON.stringify([entry.callsign, entry.morse, entry.text, entry.marked]);
       if (key === last) return;
       last = key;
       log.push(entry);

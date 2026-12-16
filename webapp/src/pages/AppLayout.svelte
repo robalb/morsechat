@@ -6,6 +6,7 @@
   import Icon from '$lib/components/icon/Icon.svelte';
   import Auth from '$lib/components/auth/Auth.svelte';
   import Chat from '$lib/components/chat/Chat.svelte';
+  import Glossary from '$lib/components/glossary/Glossary.svelte';
   import Header from '$lib/components/header/Header.svelte';
   import Info from '$lib/components/info/Info.svelte';
   import Key from '$lib/components/key/Key.svelte';
@@ -73,6 +74,7 @@
   <Settings bind:open={settingsOpen} mobileView={!tablet.matches} />
   <OnlineDialog bind:open={onlineOpen} />
   <BanUserDialog />
+  <Glossary />
 
   {#if !desktop.matches}
     <Scrim />

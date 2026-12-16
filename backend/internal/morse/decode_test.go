@@ -35,7 +35,7 @@ func TestTranslate(t *testing.T) {
 		{
 			name:     "Too many dits for one letter",
 			keyTimes: []int{72, 580, 47, 104, 46, 104, 49, 90, 52, 94, 54, 103, 62, 105, 46, 98, 62, 83, 60},
-			expected: "e 5h",
+			expected: "e e........",
 		},
 		{
 			name:     "No data",

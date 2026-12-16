@@ -1,6 +1,14 @@
 import type { Dialect } from '$lib/utils/dialects';
 
+import { annotate, type Segment } from './abbreviations';
+
 const DASH = '–';
+
+const PROSIGNS: Record<string, string> = {
+  '...-.-': 'SK',
+  '........': '........',
+  '...---...': 'SOS',
+};
 
 export interface Letter {
   code: string;
@@ -18,7 +26,7 @@ export abstract class Decoder {
   protected dialect: Dialect;
 
   constructor(dialect: Dialect) {
-    this.dialect = dialect;
+    this.dialect = { ...dialect, table: { ...PROSIGNS, ...dialect.table } };
   }
 
   abstract down(t: number): void;
@@ -76,4 +84,10 @@ export function render({ letters, pending }: Decoder, readable: boolean): string
     ? letters.map((letter) => letter.char).join('') + (pending && ` ${pending}`)
     : [...letters.map((letter) => letter.code), pending].filter(Boolean).join(' ');
   return out.replaceAll('-', DASH);
+}
+
+export function highlight({ letters, pending }: Decoder, done: boolean): Segment[] {
+  const segments = annotate(letters.map((letter) => letter.char).join(''), done && !pending);
+  if (pending) segments.push({ text: ` ${pending}` });
+  return segments.map((segment) => ({ ...segment, text: segment.text.replaceAll('-', DASH) }));
 }

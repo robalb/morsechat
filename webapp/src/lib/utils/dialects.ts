@@ -1,19 +1,6 @@
 /**
  *  https://morsecode.world/international/morse.html
  **/
-const prosign = {
-	".-.-.": "[End of message]",
-	".-.-": "[New line]",
-	".-...": "[wait]",
-	"-...-.-": "[Break]",
-	"-...-": "[New Paragraph]",
-	"-.-..-..": "[Going off the air]",
-	"-.-.-": "[Starting signal]",
-	"-.--.": "[Please transmit]",
-	"...-.-": "[End of transmission]",
-	"---.-": "[Understood]",
-	"...---...": "[SOS]",
-};
 
 const base = {
 	".-": "a",
@@ -261,20 +248,6 @@ const wabun={
 		},
 };
 
-/**
- * This is temporary
- *
- * TODO: integrate prosigns in all dialects, with a custom gui.
- * This implementation of prosigns is kinda useless
- **/
-const temp_prosign = {
-	name: "prosign only",
-	short_name: "PRO",
-	table: {
-		...prosign,
-	},
-};
-
 export interface Dialect {
 	name: string;
 	short_name: string;
@@ -287,7 +260,6 @@ export const dialects: Record<string, Dialect> = {
 	russian,
 	wabun,
 	extended,
-	temp_prosign,
 };
 
 export default function getDialect(dialect: string): Dialect {

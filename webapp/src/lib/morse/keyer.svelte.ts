@@ -3,7 +3,8 @@ import { user } from '$lib/state/session.svelte';
 import getDialect from '$lib/utils/dialects';
 
 import { BeamDecoder } from './beam';
-import { type Decoder, dotLength, render } from './decode';
+import type { Segment } from './abbreviations';
+import { type Decoder, dotLength, highlight, render } from './decode';
 import { isIambic, matchAction } from './keybinds';
 
 const TYPING_GUARD = 3;
@@ -21,7 +22,7 @@ class Keyer {
   tone: { on: () => void; off: () => void } | null = null;
 
   #morse = $state('');
-  #readable = $state('');
+  #readable = $state<Segment[]>([]);
   #paddles: Record<Paddle, boolean> = { dot: false, dash: false };
   #lastElement: Paddle | null = null;
   /** Iambic B paddle memory. A press of the other paddle while an element is
@@ -38,7 +39,7 @@ class Keyer {
   #animation: number | undefined;
   #countdownStart = 0;
 
-  text = $derived(user.settings.show_readable ? this.#readable : this.#morse);
+  text = $derived(user.settings.show_readable ? this.#readable : [{ text: this.#morse }]);
 
   press(isLeft = true) {
     if (!isIambic(user.settings.key_mode)) {
@@ -149,7 +150,7 @@ class Keyer {
       }, deadline - Date.now());
     }
     this.#morse = render(this.decoder, false);
-    this.#readable = render(this.decoder, true);
+    this.#readable = highlight(this.decoder, this.#animation !== undefined);
     this.empty = this.decoder.timings.length === 0;
   }
 
@@ -159,6 +160,7 @@ class Keyer {
     this.#submitTimer = setTimeout(() => {
       this.#countdownStart = Date.now();
       this.#animation = requestAnimationFrame(() => this.#tick());
+      this.#update();
     }, SUBMIT_IDLE);
   }
 

@@ -12,16 +12,18 @@ type Keybinds struct {
 	CancelMessage []string `json:"cancel_message" validate:"required,min=1,max=10,dive,min=1,max=5"`
 }
 type Settings struct {
-	Dialect        string   `json:"dialect" validate:"required,min=1,max=20"`
-	KeyMode        string   `json:"key_mode" validate:"required,min=1,max=20"`
-	WPM            int      `json:"wpm" validate:"required,gte=5,lte=50"`
-	Frequency      int      `json:"key_frequency" validate:"min=200,max=1000"`
-	VolumeReceiver int      `json:"volume_receiver" validate:"gte=0,lte=100"`
-	VolumeKey      int      `json:"volume_key" validate:"gte=0,lte=100"`
-	SubmitDelay    int      `json:"submit_delay" validate:"required,gte=5,lte=50"`
-	ShowReadable   bool     `json:"show_readable"`
-	LeftIsDot      bool     `json:"left_is_dot"`
-	Keybinds       Keybinds `json:"keybinds" validate:"required"`
+	Dialect          string   `json:"dialect" validate:"required,min=1,max=20"`
+	KeyMode          string   `json:"key_mode" validate:"required,min=1,max=20"`
+	WPM              int      `json:"wpm" validate:"required,gte=5,lte=50"`
+	Frequency        int      `json:"key_frequency" validate:"min=200,max=1000"`
+	VolumeReceiver   int      `json:"volume_receiver" validate:"gte=0,lte=100"`
+	VolumeKey        int      `json:"volume_key" validate:"gte=0,lte=100"`
+	SubmitDelay      int      `json:"submit_delay" validate:"required,gte=5,lte=50"`
+	ShowReadable     bool     `json:"show_readable"`
+	LeftIsDot        bool     `json:"left_is_dot"`
+	ExplainProsigns  *bool    `json:"explain_prosigns,omitempty"`
+	TransmitProsigns bool     `json:"transmit_prosigns"`
+	Keybinds         Keybinds `json:"keybinds" validate:"required"`
 }
 
 // response object used by both login, register, and sess_init

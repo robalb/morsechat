@@ -29,7 +29,8 @@ how to key it:
 the app:
   --url URL          the webapp dev server   (default http://localhost:5173)
   --channel NAME     channel to key on       (default training: nothing is sent)
-  --dialect NAME     international, russian, wabun, extended, temp_prosign
+  --dialect NAME     international, russian, wabun, extended
+  --prosigns         turn on the transmit_prosigns setting
   --view text|morse  the show_readable setting             (default text)
   --submit-delay N   the app's submit_delay setting, 5-50
   --settle MS        how long to keep recording after the last input
