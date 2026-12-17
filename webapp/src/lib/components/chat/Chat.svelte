@@ -49,7 +49,8 @@
       callsign: p.getAttribute('data-callsign') ?? '',
       username: p.getAttribute('data-username') ?? '',
     };
-    dialogOpen = true;
+    if (target === p.firstElementChild) viewProfile();
+    else dialogOpen = true;
   }
 
   /**
@@ -144,6 +145,7 @@
       onclick={handleChatClick}
       class="chatContent"
       class:showText={user.settings.show_readable}
+      class:explain={user.settings.explain_prosigns}
     ></div>
   {/if}
 </div>
@@ -203,10 +205,13 @@
   .chatContent :global(p) {
     white-space: pre-wrap;
     color: var(--gray-95);
+    line-height: 1.6;
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
+    border-radius: 4px;
   }
   .chatContent :global(p[data-signature]:hover) {
-    text-decoration: underline;
-    text-decoration-color: white;
+    background-color: rgba(255, 255, 255, 0.05);
     cursor: pointer;
   }
 
@@ -222,6 +227,7 @@
   .chatContent :global(p > span:nth-child(3)) {
     display: none;
     color: white;
+    text-transform: uppercase;
   }
   .chatContent.showText :global(p > span:nth-child(2)) {
     display: none;

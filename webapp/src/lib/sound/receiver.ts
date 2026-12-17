@@ -1,5 +1,5 @@
 import { BeamDecoder } from '$lib/morse/beam';
-import { describe, label, type Segment } from '$lib/morse/abbreviations';
+import { describe, label, shade, type Segment } from '$lib/morse/abbreviations';
 import { highlight, render } from '$lib/morse/decode';
 import type { MessageMorse } from '$lib/socket/types';
 import { user } from '$lib/state/session.svelte';
@@ -20,6 +20,7 @@ function toNode({ text, abbreviation }: Segment): Node {
   span.setAttribute('role', 'button');
   span.dataset.word = abbreviation.word;
   span.dataset.meaning = describe(abbreviation);
+  span.style.setProperty('--tone', shade(abbreviation));
   span.textContent = label(text, abbreviation);
   return span;
 }
@@ -75,7 +76,7 @@ export function playMessage(
 
     const next = i < buffer.length ? t + buffer[i] : decoder.nextDeadline();
     morse.innerText = render(decoder, false);
-    if (message.prosigns && user.settings.explain_prosigns) text.replaceChildren(...highlight(decoder, next === null).map(toNode));
+    if (message.prosigns) text.replaceChildren(...highlight(decoder, next === null).map(toNode));
     else text.innerText = render(decoder, true);
 
     if (next === null) {

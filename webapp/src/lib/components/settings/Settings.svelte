@@ -6,6 +6,7 @@
   import AdvancedControls from '../controls/AdvancedControls.svelte';
   import DialectControls from '../controls/DialectControls.svelte';
   import KeybindingsControls from '../controls/KeybindingsControls.svelte';
+  import ProsignControls from '../controls/ProsignControls.svelte';
   import SideControls from '../controls/SideControls.svelte';
 
   let {
@@ -32,6 +33,7 @@
       {/if}
       <AdvancedControls />
       <DialectControls />
+      <ProsignControls />
       <KeybindingsControls />
     </div>
   </Content>
@@ -86,6 +88,12 @@
   .settingsContainer {
     width: 100%;
     box-sizing: border-box;
+  }
+  .settingsContainer :global(.controls) {
+    padding-bottom: 2rem;
+  }
+  .settingsContainer :global(.controls:has(+ .dialects)) {
+    padding-bottom: 1rem;
   }
 
   @media only screen and (min-width: 600px) {

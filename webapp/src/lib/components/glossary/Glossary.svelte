@@ -1,3 +1,7 @@
+<script module lang="ts">
+  export const glossary = $state({ open: false, word: '' });
+</script>
+
 <script lang="ts">
   import { tick } from 'svelte';
 
@@ -5,7 +9,7 @@
   import IconButton from '@smui/icon-button';
 
   import Icon from '$lib/components/icon/Icon.svelte';
-  import { abbreviations, annotate, describe, examples, label, prosigns, qcodes } from '$lib/morse/abbreviations';
+  import { abbreviations, annotate, describe, examples, label, prosigns, qcodes, shade } from '$lib/morse/abbreviations';
   import '../dialog/dialog.css';
 
   const sections = [
@@ -14,15 +18,13 @@
     ['Q codes', qcodes],
   ] as const;
 
-  let open = $state(false);
-  let word = $state('');
   let tip = $state<{ text: string; x: number; y: number } | null>(null);
   let width = $state(0);
   let innerWidth = $state(0);
   let left = $derived(tip ? Math.max(8, Math.min(tip.x - width / 2, innerWidth - width - 8)) : 0);
 
   function target(e: Event) {
-    return e.target instanceof Element ? e.target.closest<HTMLElement>('.abbr') : null;
+    return e.target instanceof Element ? e.target.closest<HTMLElement>('.explain .abbr') : null;
   }
 
   function show(e: Event) {
@@ -35,10 +37,16 @@
   function select(e: MouseEvent | KeyboardEvent) {
     const abbr = target(e);
     if (!abbr || (e instanceof KeyboardEvent && e.key !== 'Enter')) return;
-    word = abbr.dataset.word ?? '';
+    glossary.word = abbr.dataset.word ?? '';
     tip = null;
-    if (open) void tick().then(reveal);
-    open = true;
+    if (glossary.open) void tick().then(reveal);
+    glossary.open = true;
+  }
+
+  function escape(e: KeyboardEvent) {
+    if (!glossary.open || e.key !== 'Escape') return;
+    e.stopPropagation();
+    glossary.open = false;
   }
 
   function reveal() {
@@ -46,7 +54,7 @@
   }
 </script>
 
-<svelte:window bind:innerWidth />
+<svelte:window bind:innerWidth onkeydowncapture={escape} />
 <svelte:document
   onmouseover={show}
   onfocusin={show}
@@ -64,52 +72,60 @@
 {/if}
 
 <Dialog
-  bind:open
+  bind:open={glossary.open}
   class="mui-dialog glossary-dialog"
   aria-labelledby="glossary-title"
   onSMUIDialogOpened={reveal}
 >
-  <Title id="glossary-title">
-    <IconButton aria-label="close" onclick={() => (open = false)}><Icon name="close" /></IconButton>
-    Prosigns and abbreviations
+  <Title>
+    <IconButton aria-label="close" onclick={() => (glossary.open = false)}><Icon name="close" /></IconButton>
   </Title>
   <Content>
-    <p class="hint">
-      Highlighted words carry a special meaning in morse code. Turn on "transmit prosigns and
-      abbreviations" in the settings to have them highlighted in your own messages.
-    </p>
-    <h3>Examples</h3>
-    {#each examples as example (example.text)}
-      <p class="example">{#each annotate(example.text, true) as { text, abbreviation }, i (i)}{#if abbreviation}<span class="abbr" class:overline={abbreviation.overline} tabindex="0" role="button" data-word={abbreviation.word} data-meaning={describe(abbreviation)}>{label(text, abbreviation)}</span>{:else}{text}{/if}{/each}</p>
-      <p class="caption">{example.meaning}</p>
-    {/each}
+    <section>
+      <h2 id="glossary-title">Prosigns and abbreviations</h2>
+      <p class="">
+		Some characters and abbreviations carry a special meaning in morse code.
+		Activate "transmit prosigns and abbreviations" in your settings to have
+		them highlighted in your messages.
+      </p>
+    </section>
+    <section class="explain">
+      <h2>Examples</h2>
+      {#each examples as example (example.text)}
+        <p class="example">{#each annotate(example.text, true) as { text, abbreviation }, i (i)}{#if abbreviation}<span class="abbr" class:overline={abbreviation.overline} style:--tone={shade(abbreviation)} tabindex="0" role="button" data-word={abbreviation.word} data-meaning={describe(abbreviation)}>{label(text, abbreviation)}</span>{:else}{text}{/if}{/each}</p>
+        <p class="caption">{example.meaning}</p>
+      {/each}
+    </section>
     {#each sections as [title, entries] (title)}
-      <h3>{title}</h3>
-      <dl>
-        {#each entries as entry (entry.word)}
-          <div class:selected={entry.word === word}>
-            <dt><span class:overline={entry.overline}>{label(entry.word, entry)}</span>{entry.prosign ? ` (${entry.overline ? entry.word : entry.prosign})` : ''}</dt>
-            <dd>{entry.meaning}</dd>
-          </div>
-        {/each}
-      </dl>
+      <section>
+        <h2>{title}</h2>
+        <dl>
+          {#each entries as entry (entry.word)}
+            <div class:selected={entry.word === glossary.word}>
+              <dt><span class:overline={entry.overline}>{label(entry.word, entry)}</span>{entry.prosign ? ` (${entry.overline ? entry.word : entry.prosign})` : ''}</dt>
+              <dd>{entry.meaning}</dd>
+            </div>
+          {/each}
+        </dl>
+      </section>
     {/each}
   </Content>
 </Dialog>
 
 <style>
-  :global(.abbr) {
-    color: var(--pastel-yellow);
-    background-color: rgba(255, 213, 122, 0.16);
-    box-shadow: 0 0 0 2px rgba(255, 213, 122, 0.16);
+  :global(.explain .abbr) {
+    color: var(--abbr-text);
+    background-color: var(--tone);
+    border: 1px solid oklch(from var(--tone) 72% c h / 0.4);
+    padding: 0 2px;
     border-radius: 2px;
     cursor: pointer;
   }
   :global(.overline) {
     text-decoration: overline;
   }
-  :global(.abbr:focus-visible) {
-    outline: 1px solid var(--pastel-yellow);
+  :global(.explain .abbr:focus-visible) {
+    outline: 1px solid currentColor;
     outline-offset: 2px;
   }
 
@@ -119,38 +135,51 @@
     width: max-content;
     max-width: calc(100vw - 16px);
     transform: translateY(calc(-100% - 6px));
-    padding: 4px 8px;
+    padding: 6px 10px;
     border-radius: 4px;
     background-color: #616161;
     color: #fff;
-    font-size: 0.8rem;
+    font-size: 1rem;
     pointer-events: none;
   }
 
   :global(.mdc-dialog.mui-dialog.glossary-dialog .mdc-dialog__surface) {
-    width: 600px;
+    width: 560px;
   }
   :global(.mdc-dialog.mui-dialog.glossary-dialog .mdc-dialog__content) {
-    padding-top: 0.5rem;
+    padding: 16px 24px;
     border-top: 1px solid rgba(255, 255, 255, 0.12);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   }
 
-  h3 {
-    margin: 1.2rem 0 0.4rem;
-    font-size: 1rem;
-    font-weight: 500;
+  section {
+    padding: 1rem;
   }
-  .hint,
-  .caption {
+  h2 {
+    margin-top: 0;
+  }
+  .hint {
+    margin: 0;
+    padding: 0.6rem 0.75rem;
+    border-radius: 4px;
     color: rgba(255, 255, 255, 0.7);
-    font-size: 0.85rem;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    background-color: rgba(255, 255, 255, 0.04);
+  }
+  p{
+    line-height: 1.6;
   }
   .example {
-    margin: 0.8rem 0 0;
+    margin: 1.6rem 0 0;
+    line-height: 1.6;
     white-space: pre-wrap;
   }
   .caption {
-    margin: 0.2rem 0 0;
+    margin: 0;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.8rem;
+	line-height: 1.6rem;
   }
   dl {
     margin: 0;
@@ -158,11 +187,18 @@
   dl div {
     display: grid;
     grid-template-columns: 7rem 1fr;
-    padding: 0.2rem 0.5rem;
-    border-radius: 4px;
+    align-items: center;
+    min-height: 2.25rem;
+    margin: 0 -0.5rem;
+    padding: 0 0.5rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  dl div:first-child {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
   }
   dl div.selected {
-    background-color: rgba(255, 213, 122, 0.16);
+	background-color: #fff669;
+    color: #1e1e1e;
   }
   dt {
     font-weight: 500;

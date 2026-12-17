@@ -110,16 +110,23 @@ export const qcodes: Abbreviation[] = [
 
 export const examples = [
   { text: 'CQ CQ DE IT0ABC K', meaning: 'calling anyone, this is IT0ABC, go ahead' },
-  { text: 'IT0ABC DE US1XYZ GM TNX FER CALL = UR RST 599 = QTH BOSTON = HW? (', meaning: 'answering a call' },
+  { text: 'IT0ABC DE US1XYZ GM TNX FER CALL = UR RST 599 = QTH PARIS = HW? (', meaning: 'IT0ABC, this is US1XYZ: good morning, thanks for the call. Your signal report is 599. My location is Paris. How do you copy me? Over to you only.' },
   { text: 'PSE QRS', meaning: 'please send slower' },
   { text: '? AA QTH', meaning: 'please repeat everything after QTH' },
   { text: 'TU FER QSO 73 SK', meaning: 'thanks for the contact, best regards, end of contact' },
 ];
 
-const lookup = new Map([...prosigns, ...abbreviations, ...qcodes].map((entry) => [entry.word.toLowerCase(), entry]));
+const all = [...prosigns, ...abbreviations, ...qcodes];
+const lookup = new Map(all.map((entry) => [entry.word.toLowerCase(), entry]));
 
 export function describe({ prosign, meaning }: Abbreviation): string {
   return prosign ? `${prosign}: ${meaning}` : meaning;
+}
+
+const tones = 8;
+
+export function shade(abbreviation: Abbreviation): string {
+  return `var(--abbr-tone-${all.indexOf(abbreviation) % tones})`;
 }
 
 export function label(text: string, { word, prosign, overline }: Abbreviation): string {
