@@ -214,6 +214,23 @@
     background-color: rgba(255, 255, 255, 0.05);
     cursor: pointer;
   }
+  @media (hover: hover) {
+    .chatContent :global(p[data-signature]) {
+      position: relative;
+      padding-right: 2rem;
+    }
+    .chatContent :global(p[data-signature]:hover::after) {
+      content: '';
+      position: absolute;
+      right: 0.5rem;
+      top: 0.3em;
+      width: 1em;
+      height: 1em;
+      background-color: currentColor;
+      mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z'/></svg>") center / contain no-repeat;
+      opacity: 0.6;
+    }
+  }
 
   .chatContent :global(p > span:nth-child(1)) {
     margin-right: 1rem;

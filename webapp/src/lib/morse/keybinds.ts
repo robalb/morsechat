@@ -42,5 +42,6 @@ export function matchAction(e: KeyboardEvent, keybinds: Keybinds, mode: KeyMode)
     return null;
   }
 
-  return bound(keybinds.straight, key) ? 'straight' : null;
+  const keys = [...keybinds.straight, ...keybinds.yambic_left, ...keybinds.yambic_right];
+  return bound(keys, key) ? 'straight' : null;
 }

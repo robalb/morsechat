@@ -101,9 +101,9 @@ describe('ctrl paddles', () => {
 });
 
 describe('the mode decides which keys key', () => {
-  test('in a straight mode the paddles do nothing', () => {
-    assert.equal(straight(press('z')), null);
-    assert.equal(straight(press('x')), null);
+  test('in a straight mode the paddles key too', () => {
+    assert.equal(straight(press('z')), 'straight');
+    assert.equal(straight(press('x')), 'straight');
   });
 
   test('in iambic the paddles key and the straight key does not', () => {
