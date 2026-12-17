@@ -102,8 +102,8 @@
         <dl>
           {#each entries as entry (entry.word)}
             <div class:selected={entry.word === glossary.word}>
-              <dt><span class:overline={entry.overline}>{label(entry.word, entry)}</span>{entry.prosign ? ` (${entry.overline ? entry.word : entry.prosign})` : ''}</dt>
-              <dd>{entry.meaning}</dd>
+              <dt><span class:overline={entry.overline}>{label(entry.word, entry)}</span></dt>
+              <dd>{entry.meaning}{#if entry.prosign}<span class="same">(also written as: <span class:overline={!entry.overline}>{entry.overline ? entry.word : entry.prosign}</span>)</span>{/if}</dd>
             </div>
           {/each}
         </dl>
@@ -206,4 +206,7 @@
   dd {
     margin: 0;
   }
-</style>
+  .same {
+    margin-left: 0.3em;
+    opacity: 0.6;
+  }</style>
