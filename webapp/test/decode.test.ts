@@ -159,7 +159,7 @@ describe('BeamDecoder', () => {
     assert.equal(text(beam(buffer, true, true)), 'hi de k1abc');
   });
 
-  test.todo('reads a first word made only of e and t', () => {
+  test('reads a first word made only of e and t', () => {
     for (const start of ['e', 't', 'ee', 'tt', 'et', 'te', 'e e', 'eee', 'eeee', 'ttt']) {
       assert.equal(text(beam(key(`${start} de k1abc`, () => 100), true, true)), `${start} de k1abc`);
     }

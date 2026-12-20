@@ -75,8 +75,8 @@ export class BeamDecoder extends Decoder {
     if (this.#pressed || !this.pending) return null;
     const [best] = this.#beam;
     const sure = this.#plausible().every((r) => r.code === best.code && plain(r).length === this.#committed);
-    const midpoint = (best.means[GAP] + best.means[LETTER]) / 2;
-    return this.#last + (sure && best.code ? Math.min(midpoint, FORCE_AFTER) : FORCE_AFTER);
+    const wait = best.seen[LETTER] ? (best.means[GAP] + best.means[LETTER]) / 2 : best.means[LETTER];
+    return this.#last + (sure && best.code ? Math.min(wait, FORCE_AFTER) : FORCE_AFTER);
   }
 
   #plausible() {

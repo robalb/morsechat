@@ -207,8 +207,11 @@ func (d *Decoder) NextDeadline() (float64, bool) {
 		}
 	}
 	if sure && best.code != "" {
-		midpoint := (best.means[gap] + best.means[letterGap]) / 2
-		return d.last + math.Min(midpoint, forceAfter), true
+		wait := best.means[letterGap]
+		if best.seen[letterGap] > 0 {
+			wait = (best.means[gap] + best.means[letterGap]) / 2
+		}
+		return d.last + math.Min(wait, forceAfter), true
 	}
 	return d.last + forceAfter, true
 }
