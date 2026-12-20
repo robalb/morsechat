@@ -18,7 +18,7 @@ export const prosigns: Abbreviation[] = [
   { word: '+', prosign: 'AR', meaning: 'end of message', where: 'end', overline: true },
   { word: '(', prosign: 'KN', meaning: 'over to you only', where: 'last', overline: true },
   { word: '=', prosign: 'BT', meaning: 'new paragraph' },
-  { word: '&', prosign: 'AS', meaning: 'wait', overline: true },
+  { word: '&', prosign: 'AS', meaning: 'wait', where: 'end', overline: true },
   { word: 'BK', meaning: 'back to you', overline: true },
   { word: 'CL', meaning: 'closing my station', overline: true },
   { word: 'K', meaning: 'go ahead, anyone', where: 'last' },
@@ -30,7 +30,9 @@ export const prosigns: Abbreviation[] = [
 export const abbreviations: Abbreviation[] = [
   { word: 'CQ', meaning: 'calling anyone' },
   { word: 'DE', meaning: 'this is' },
+  { word: 'BK', meaning: 'back to you' },
   { word: 'CS', meaning: 'calling station' },
+  { word: 'CL', meaning: 'closing my station' },
   { word: '? AA', meaning: 'repeat all after' },
   { word: '? AB', meaning: 'repeat all before' },
   { word: '? WA', meaning: 'repeat the word after' },
@@ -123,6 +125,7 @@ export const examples = [
 
 const all = [...prosigns, ...abbreviations, ...qcodes];
 const lookup = new Map(all.map((entry) => [entry.word.toLowerCase(), entry]));
+const exact = new Map(prosigns.map((entry) => [entry.word, entry]));
 
 export function describe({ prosign, meaning }: Abbreviation): string {
   return prosign ? `${prosign}: ${meaning}` : meaning;
@@ -157,7 +160,7 @@ export function annotate(text: string, done: boolean): Segment[] {
       i += 2;
       continue;
     }
-    const one = i < closed ? lookup.get(tokens[i].toLowerCase()) : undefined;
+    const one = i < closed ? (exact.get(tokens[i]) ?? lookup.get(tokens[i].toLowerCase())) : undefined;
     const rest = tokens.slice(i + 1).filter((token) => token.trim()).length;
     const fits = one && (!one.where || (done && { last: !rest, end: rest <= 1, alone: words.length === 1 }[one.where]));
     add(fits ? { text: tokens[i], abbreviation: one } : { text: tokens[i] });

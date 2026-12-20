@@ -38,6 +38,8 @@ test('end of message rules wait for the message to end', () => {
   assert.deepEqual(marked('73 + k', false), ['73']);
   assert.deepEqual(marked('+ k k', true), ['k']);
   assert.deepEqual(marked('hello (', true), ['(']);
+  assert.deepEqual(marked('pse &', true), ['pse', '&']);
+  assert.deepEqual(marked('not & lick it', true), []);
   assert.deepEqual(marked('( hello', true), []);
 });
 
@@ -68,5 +70,6 @@ test('overlined prosigns render by name', () => {
   assert.deepEqual(labels('cq = 73 +'), ['cq', '=', '73', 'AR']);
   assert.deepEqual(labels('hw? ('), ['hw?', 'KN']);
   assert.deepEqual(labels('tu SK SOS ........'), ['tu', 'SK', 'SOS', '........']);
-  assert.deepEqual(labels('& hw? BK 73 cl'), ['AS', 'hw?', 'BK', '73', 'CL']);
+  assert.deepEqual(labels('hw? BK 73 CL &'), ['hw?', 'BK', '73', 'CL', 'AS']);
+  assert.deepEqual(labels('bk fb 73 cl'), ['bk', 'fb', '73', 'cl']);
 });
