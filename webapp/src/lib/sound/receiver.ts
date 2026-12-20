@@ -3,12 +3,14 @@ import { describe, label, shade, type Segment } from '$lib/morse/abbreviations';
 import { highlight, render } from '$lib/morse/decode';
 import type { MessageMorse } from '$lib/socket/types';
 import { user } from '$lib/state/session.svelte';
-import { scrollDown } from '$lib/utils/chatDom';
+import { appendMessage } from '$lib/utils/chatDom';
 import getDialect from '$lib/utils/dialects';
 
-import { DEFAULT_FREQUENCY, Tone } from './audio';
+import { DEFAULT_FREQUENCY, resumeAudio, Tone } from './audio';
 
 export type SoundPermission = (callsign: string) => boolean | undefined;
+
+const RESUME_WAIT = 300;
 
 const active = new Set<() => void>();
 
@@ -44,13 +46,12 @@ export function playMessage(
   const morse = document.createElement('span');
   const text = document.createElement('span');
   paragraph.append(label, morse, text);
-  node.insertAdjacentElement('beforeend', paragraph);
-  scrollDown(node);
+  appendMessage(node, paragraph);
 
   const buffer = message.message;
   const decoder = new BeamDecoder(dialect);
   const tone = new Tone(message.frequency || DEFAULT_FREQUENCY, 0);
-  const start = Date.now();
+  let start = 0;
   let audible = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -86,8 +87,13 @@ export function playMessage(
     timer = setTimeout(() => step(i + 1, next), Math.max(0, start + next - Date.now()));
   };
 
+  const play = () => {
+    start = Date.now();
+    if (active.has(stop)) step(0, 0);
+  };
   active.add(stop);
-  step(0, 0);
+  const ready = allowSound(message.callsign) ? resumeAudio() : undefined;
+  void Promise.race([ready, new Promise((ok) => setTimeout(ok, RESUME_WAIT))]).then(play, play);
 }
 
 export function stopPlayback() {

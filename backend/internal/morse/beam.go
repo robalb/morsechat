@@ -10,7 +10,6 @@ import (
 const (
 	beamWidth  = 35
 	margin     = 3.0
-	rewrite    = 6.0
 	sameWithin = 0.1
 	unlikely   = -8.0
 	jump       = -8.0
@@ -57,7 +56,6 @@ type Decoder struct {
 	table     map[string]string
 	prefixes  map[string]bool
 	beam      []*reading
-	free      []*reading
 	shown     *node
 	timings   int
 	committed int
@@ -71,7 +69,6 @@ func NewDecoder(dialect string) *Decoder {
 		table = extendedCodeMap
 	}
 	d := &Decoder{table: table, prefixes: map[string]bool{}, beam: []*reading{{}}}
-	d.free = d.beam
 	for code := range table {
 		for i := range code {
 			d.prefixes[code[:i+1]] = true
@@ -192,7 +189,6 @@ func (d *Decoder) Tick(t float64) {
 	}
 	d.beam = d.closeAll(d.beam)
 	if t-d.last >= forceAfter {
-		d.free = d.closeAll(d.free)
 		best := d.beam[0]
 		d.beam = keep(d.beam, func(r *reading) bool { return sameLetters(r, best) })
 	}
@@ -235,7 +231,6 @@ func (d *Decoder) push(ms float64) {
 	isGap := d.timings%2 == 1
 	d.timings++
 	d.beam = d.extend(d.beam, ms, isGap)
-	d.free = d.extend(d.free, ms, isGap)
 	d.settle()
 }
 
@@ -362,11 +357,6 @@ func (d *Decoder) close(r *reading) *reading {
 }
 
 func (d *Decoder) settle() {
-	fresh := d.free[0]
-	if !slices.Contains(fresh.seen[:], 0) && d.close(fresh).score > d.close(d.beam[0]).score+rewrite {
-		d.beam = d.free
-		d.committed = 0
-	}
 	best := d.beam[0]
 	from := d.committed
 	sure := after(best, from)

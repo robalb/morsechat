@@ -11,6 +11,8 @@ const TYPING_GUARD = 3;
 const MAX_PRESS = 1500;
 const SUBMIT_IDLE = 600;
 
+const now = () => Math.round(performance.now());
+
 type Paddle = 'dot' | 'dash';
 type Timer = ReturnType<typeof setTimeout> | undefined;
 
@@ -38,12 +40,13 @@ class Keyer {
   #submitTimer: Timer;
   #animation: number | undefined;
   #countdownStart = 0;
+  #clock = 0;
 
   text = $derived(user.settings.show_readable ? this.#readable : [{ text: this.#morse }]);
 
-  press(isLeft = true) {
+  press(isLeft = true, t = now()) {
     if (!isIambic(user.settings.key_mode)) {
-      this.#down();
+      this.#down(Math.round(t));
       return;
     }
     const paddle = this.#paddle(isLeft);
@@ -54,9 +57,9 @@ class Keyer {
     if (this.#iambicTimer === undefined) this.#iambic();
   }
 
-  release(isLeft = true) {
+  release(isLeft = true, t = now()) {
     if (!isIambic(user.settings.key_mode)) {
-      this.#up();
+      this.#up(Math.round(t));
       return;
     }
     this.#paddles[this.#paddle(isLeft)] = false;
@@ -86,7 +89,7 @@ class Keyer {
     return null;
   }
 
-  #iambic() {
+  #iambic(start = now()) {
     const element = this.#nextElement();
     this.#lastElement = element;
     this.#sending = element;
@@ -102,34 +105,36 @@ class Keyer {
     if (user.settings.key_mode === 'yambic_b' && this.#paddles[other]) this.#memory[other] = true;
     const dot = dotLength(user.settings.wpm);
     const length = element === 'dot' ? dot : 3 * dot;
-    const start = Date.now();
+    const end = start + length;
     this.#down(start);
     this.#iambicTimer = setTimeout(() => {
-      this.#up(start + length);
-      this.#iambicTimer = setTimeout(() => this.#iambic(), dot);
-    }, length);
+      this.#up(end);
+      this.#iambicTimer = setTimeout(() => this.#iambic(end + dot), end + dot - performance.now());
+    }, end - performance.now());
   }
 
-  #down(t = Date.now()) {
+  #down(t = now()) {
     if (this.keyDown) return;
     if (this.empty) this.reset();
 
+    this.#clock = Math.max(t, this.#clock);
     this.keyDown = true;
-    this.decoder.down(t);
+    this.decoder.down(this.#clock);
     this.#cancelSubmit();
     this.tone?.on();
 
     clearTimeout(this.#releaseTimer);
-    this.#releaseTimer = setTimeout(() => this.#up(), MAX_PRESS);
+    this.#releaseTimer = setTimeout(() => this.#up(this.#clock + MAX_PRESS), MAX_PRESS);
     this.#update();
   }
 
-  #up(t = Date.now()) {
+  #up(t = now()) {
     if (!this.keyDown) return;
 
     const shouldAnnounce = this.decoder.timings.length === TYPING_GUARD * 2;
+    this.#clock = Math.max(t, this.#clock);
     this.keyDown = false;
-    this.decoder.up(t);
+    this.decoder.up(this.#clock);
 
     clearTimeout(this.#releaseTimer);
     this.tone?.off();
@@ -145,9 +150,10 @@ class Keyer {
     const deadline = this.decoder.nextDeadline();
     if (deadline !== null) {
       this.#deadlineTimer = setTimeout(() => {
-        this.decoder.tick(Date.now());
+        this.#clock = now();
+        this.decoder.tick(this.#clock);
         this.#update();
-      }, deadline - Date.now());
+      }, deadline - performance.now());
     }
     this.#morse = render(this.decoder, false);
     this.#readable = highlight(this.decoder, this.#animation !== undefined);
@@ -228,9 +234,9 @@ class Keyer {
     } else if (action === 'transmit') {
       if (isDown) void this.send();
     } else if (isDown) {
-      this.press(action !== 'right');
+      this.press(action !== 'right', e.timeStamp);
     } else {
-      this.release(action !== 'right');
+      this.release(action !== 'right', e.timeStamp);
     }
   }
 }

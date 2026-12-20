@@ -31,13 +31,13 @@
     if (!e.isTrusted) return;
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    keyer.press(isLeft);
+    keyer.press(isLeft, e.timeStamp);
   }
 
   function release(e: PointerEvent, isLeft: boolean) {
     if (!e.isTrusted) return;
     e.preventDefault();
-    keyer.release(isLeft);
+    keyer.release(isLeft, e.timeStamp);
   }
 </script>
 

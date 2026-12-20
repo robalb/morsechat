@@ -4,7 +4,6 @@ import { Decoder, type Letter } from './decode';
 
 const BEAM = 35;
 const MARGIN = 3;
-const REWRITE = 6;
 const SAME = 0.1;
 const UNLIKELY = -8;
 const JUMP = -8;
@@ -37,7 +36,6 @@ const same = (a: Reading, b: Reading) =>
 
 export class BeamDecoder extends Decoder {
   #beam: Reading[] = [{ letters: [], code: '', means: [], seen: [0, 0, 0, 0], score: 0 }];
-  #free = this.#beam;
   #prefixes: Set<string>;
   #committed = 0;
   #last = 0;
@@ -67,7 +65,6 @@ export class BeamDecoder extends Decoder {
     if (deadline === null || t < deadline) return;
     this.#beam = this.#beam.map((reading) => this.#close(reading)).sort((a, b) => b.score - a.score);
     if (t - this.#last >= FORCE_AFTER) {
-      this.#free = this.#free.map((reading) => this.#close(reading)).sort((a, b) => b.score - a.score);
       const guess = codes(this.#beam[0]);
       this.#beam = this.#beam.filter((r) => codes(r) === guess);
     }
@@ -90,7 +87,6 @@ export class BeamDecoder extends Decoder {
     const gap = this.timings.length % 2 === 1;
     this.timings.push(ms);
     this.#beam = this.#extend(this.#beam, ms, gap);
-    this.#free = this.#extend(this.#free, ms, gap);
     this.#settle();
   }
 
@@ -165,11 +161,6 @@ export class BeamDecoder extends Decoder {
   }
 
   #settle() {
-    const [fresh] = this.#free;
-    if (fresh.seen.every((n) => n) && this.#close(fresh).score > this.#close(this.#beam[0]).score + REWRITE) {
-      this.#beam = this.#free;
-      this.#committed = 0;
-    }
     const [best] = this.#beam;
     const sure = plain(best);
     const plausible = this.#plausible().map(plain);

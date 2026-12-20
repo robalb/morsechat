@@ -1,7 +1,7 @@
 import { keyer } from '$lib/morse/keyer.svelte';
 import { user } from '$lib/state/session.svelte';
 
-import { Tone } from './audio';
+import { audioContext, Tone } from './audio';
 
 /**
  * Gives the chat keyer the tone it sounds while the key is down, and keeps it
@@ -11,6 +11,7 @@ import { Tone } from './audio';
  * be called during component initialisation: it registers effects.
  */
 export function startSidetone() {
+  audioContext();
   const tone = new Tone(user.settings.key_frequency, user.settings.volume_key);
   keyer.tone = tone;
 

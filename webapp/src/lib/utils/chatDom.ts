@@ -1,5 +1,6 @@
 /** how far from the bottom still counts as "reading the newest messages" */
 const SCROLL_MARGIN = 60;
+const MAX_MESSAGES = 300;
 
 /**
  * Scrolls to the bottom of the log — but only if the user is already there.
@@ -27,6 +28,11 @@ export function systemMessage(chat: HTMLElement | null, msg: string) {
   if (!chat) return;
   const message = document.createElement('p');
   message.innerText = msg;
-  chat.insertAdjacentElement('beforeend', message);
+  appendMessage(chat, message);
+}
+
+export function appendMessage(chat: HTMLElement, message: HTMLElement) {
+  chat.append(message);
+  if (chat.childElementCount > MAX_MESSAGES) chat.firstElementChild?.remove();
   scrollDown(chat);
 }

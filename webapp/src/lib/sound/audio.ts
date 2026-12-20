@@ -1,9 +1,11 @@
 const BASE_GAIN = 0.0000001;
 const ENVELOPE_HZ = 150;
+const IDLE_SUSPEND = 30000;
 
 export const DEFAULT_FREQUENCY = 400;
 
 let context: AudioContext | null = null;
+let idle: ReturnType<typeof setTimeout> | undefined;
 
 /**
  * Returns the page's single AudioContext, creating it on the first call and
@@ -14,6 +16,7 @@ let context: AudioContext | null = null;
 export function audioContext(): AudioContext {
   if (!context) {
     context = new AudioContext();
+    idle = setTimeout(() => void context?.suspend(), IDLE_SUSPEND);
     for (const event of ['keydown', 'touchstart', 'mousedown'] as const) {
       window.addEventListener(event, resumeAudio, { once: true, passive: true });
     }
@@ -21,9 +24,11 @@ export function audioContext(): AudioContext {
   return context;
 }
 
-/** Resumes the shared AudioContext when the autoplay policy has suspended it. */
+/** Resumes the shared AudioContext. */
 export function resumeAudio() {
-  if (context?.state === 'suspended') void context.resume();
+  clearTimeout(idle);
+  idle = setTimeout(() => void context?.suspend(), IDLE_SUSPEND);
+  return context?.state === 'suspended' ? context.resume() : undefined;
 }
 
 export class Tone {
