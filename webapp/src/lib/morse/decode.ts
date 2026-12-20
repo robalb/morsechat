@@ -8,6 +8,8 @@ const PROSIGNS: Record<string, string> = {
   '...-.-': 'SK',
   '........': '........',
   '...---...': 'SOS',
+  '-...-.-': 'BK',
+  '-.-..-..': 'CL',
 };
 
 export interface Letter {

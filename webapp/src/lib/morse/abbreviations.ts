@@ -18,7 +18,9 @@ export const prosigns: Abbreviation[] = [
   { word: '+', prosign: 'AR', meaning: 'end of message', where: 'end', overline: true },
   { word: '(', prosign: 'KN', meaning: 'over to you only', where: 'last', overline: true },
   { word: '=', prosign: 'BT', meaning: 'new paragraph' },
-  { word: '&', prosign: 'AS', meaning: 'wait' },
+  { word: '&', prosign: 'AS', meaning: 'wait', overline: true },
+  { word: 'BK', meaning: 'back to you', overline: true },
+  { word: 'CL', meaning: 'closing my station', overline: true },
   { word: 'K', meaning: 'go ahead, anyone', where: 'last' },
   { word: 'R', meaning: 'received', where: 'alone' },
   { word: 'C', meaning: 'correct, yes', where: 'alone' },
@@ -28,9 +30,7 @@ export const prosigns: Abbreviation[] = [
 export const abbreviations: Abbreviation[] = [
   { word: 'CQ', meaning: 'calling anyone' },
   { word: 'DE', meaning: 'this is' },
-  { word: 'BK', meaning: 'back to you' },
   { word: 'CS', meaning: 'calling station' },
-  { word: 'CL', meaning: 'closing my station' },
   { word: '? AA', meaning: 'repeat all after' },
   { word: '? AB', meaning: 'repeat all before' },
   { word: '? WA', meaning: 'repeat the word after' },
@@ -81,6 +81,8 @@ export const abbreviations: Abbreviation[] = [
 ];
 
 export const qcodes: Abbreviation[] = [
+  { word: 'QRA', meaning: 'the name of my station is' },
+  { word: 'QRA?', meaning: 'what is the name of your station?' },
   { word: 'QRL', meaning: 'this frequency is busy' },
   { word: 'QRL?', meaning: 'is this frequency in use?' },
   { word: 'QRM', meaning: 'I have interference' },
@@ -102,10 +104,13 @@ export const qcodes: Abbreviation[] = [
   { word: 'QSL', meaning: 'I confirm receipt' },
   { word: 'QSL?', meaning: 'can you confirm receipt?' },
   { word: 'QSO', meaning: 'contact, conversation' },
+  { word: 'QST', meaning: 'general call to all amateurs' },
   { word: 'QSY', meaning: 'change frequency' },
   { word: 'QSY?', meaning: 'shall I change frequency?' },
   { word: 'QTH', meaning: 'my location is' },
   { word: 'QTH?', meaning: 'what is your location?' },
+  { word: 'QTR', meaning: 'the correct time is' },
+  { word: 'QTR?', meaning: 'what is the correct time?' },
 ];
 
 export const examples = [

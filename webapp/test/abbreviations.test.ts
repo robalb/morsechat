@@ -68,4 +68,5 @@ test('overlined prosigns render by name', () => {
   assert.deepEqual(labels('cq = 73 +'), ['cq', '=', '73', 'AR']);
   assert.deepEqual(labels('hw? ('), ['hw?', 'KN']);
   assert.deepEqual(labels('tu SK SOS ........'), ['tu', 'SK', 'SOS', '........']);
+  assert.deepEqual(labels('& hw? BK 73 cl'), ['AS', 'hw?', 'BK', '73', 'CL']);
 });

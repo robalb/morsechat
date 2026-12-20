@@ -38,6 +38,11 @@ func TestTranslate(t *testing.T) {
 			expected: "e e........",
 		},
 		{
+			name:     "Prosigns read by name",
+			keyTimes: []int{300, 100, 100, 100, 100, 100, 100, 100, 300, 100, 100, 100, 300, 700, 300, 100, 100, 100, 300, 100, 100, 100, 100, 100, 300, 100, 100, 100, 100},
+			expected: "BK CL",
+		},
+		{
 			name:     "No data",
 			keyTimes: []int{},
 			expected: "",

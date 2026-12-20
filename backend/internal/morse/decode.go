@@ -65,6 +65,8 @@ var morseCodeMap = map[string]string{
 	"...-.-":    "SK",
 	"........":  "........",
 	"...---...": "SOS",
+	"-...-.-":   "BK",
+	"-.-..-..":  "CL",
 }
 
 // The european extended dialect. Receivers show its extra letters with

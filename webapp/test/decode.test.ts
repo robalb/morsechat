@@ -112,6 +112,11 @@ describe('BeamDecoder', () => {
     }
   });
 
+  test('reads prosigns by name', () => {
+    const timings = [300, 100, 100, 100, 100, 100, 100, 100, 300, 100, 100, 100, 300, 700, 300, 100, 100, 100, 300, 100, 100, 100, 100, 100, 300, 100, 100, 100, 100];
+    assert.equal(text(beam(timings, true, true)), 'BK CL');
+  });
+
   test('reads the letters of every real recording', () => {
     for (const recording of recordings) {
       assert.equal(text(beam(recording.timings, true, true)).replace(/ /g, ''), recording.text.replace(/ /g, ''));
