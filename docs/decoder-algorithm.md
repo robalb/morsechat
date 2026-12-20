@@ -44,21 +44,11 @@ Each observation moves its own estimate toward the observed duration. The first 
 
 A letter is shown once every plausible reading agrees on it. Plausible means at most 20 times less likely than the best reading. Readings that disagree with a shown letter are dropped.
 
-Spaces are not part of that agreement. They follow the best reading and can still appear or disappear while the message is keyed. Shown letters don't change, except in the case described in section 6.
+Spaces are not part of that agreement. They follow the best reading and can still appear or disappear while the message is keyed. Shown letters don't change.
 
 Letters the readings don't agree on yet, and the letter being keyed, are shown as dits and dahs.
 
-While the key is silent, the open letter is closed at the midpoint between the two gap estimates if all plausible readings agree on it, and otherwise after one second. After one second of silence, the letters of the best reading are shown even if the readings still disagree, and readings with other letters are dropped. From then on, only the rewrite described in section 6 can change them.
-
-### 6. Rewriting a misread start
-
-Early in a message, letters can be shown on weak evidence, and dropping the readings that disagree can leave none that explains the rest of the message. This happens in two cases:
-- a first word whose gaps all look alike, such as `eee` read as `s`;
-- fumbled first presses that set a wrong speed.
-
-To recover, the decoder keeps a second set of readings. This set is never trimmed to match the shown letters, and it only closes a letter after one second of silence. When its best reading becomes about 400 times more likely than the best reading that matches the shown text, the shown text is replaced entirely and decoding continues from that reading.
-
-The two readings are compared with their open letters closed. A rewrite is only considered once the free reading has seen all four kinds of duration.
+While the key is silent, the open letter is closed at the midpoint between the two gap estimates if all plausible readings agree on it, and otherwise after one second. Until the best reading has seen a gap between letters, it waits for a full gap between letters instead of the midpoint: a hesitant first gap would otherwise split the first letter, as in `e itatus` for `status`. After one second of silence, the letters of the best reading are shown even if the readings still disagree, and readings with other letters are dropped.
 
 ---
 
@@ -67,9 +57,9 @@ The two readings are compared with their open letters closed. A rewrite is only 
 `webapp/test/corpus` holds 62 phrases (call signs, Q codes, abbreviations, and chat), simulated operators who send them, and recordings of real keying. `webapp/test/corpus/bench.ts` measures the decoder on them. Results are given for the development half and the held-out half of the simulated operators:
 
 - **Textbook timing at 8–25 WPM:** every message is decoded exactly.
-- **Simulated human operators:** 90% and 85% of messages have every letter right (spaces ignored), and 45% and 41% are exact including spaces. 3.4% and 4.3% of letters are wrong.
+- **Simulated human operators:** 89% and 82% of messages have every letter right (spaces ignored), and 44% and 39% are exact including spaces. 4.1% and 6.9% of letters are wrong.
 - **Real recordings:** all 11 have every letter right, and 7 are exact.
-- **Display delay:** letters appear on average 0.5 s after their last element, and 90% of them within 1.0–1.5 s.
+- **Display delay:** letters appear on average 0.5 s after their last element, and 90% of them within 1.2–1.5 s.
 
 The following behaviour is covered by `webapp/test/decode.test.ts`:
 
@@ -83,7 +73,6 @@ The following behaviour is covered by `webapp/test/decode.test.ts`:
 - **Letters spaced far apart (Farnsworth timing).**
 - **Thinking pauses** of 1.5–2 s between words.
 - **Words of `e` and `t`:** the first words `e`, `t`, `ee`, `tt`, `et`, `te`, `e e`, `eee`, `eeee`, and `ttt`, and runs of them later in a message.
-- **Fumbled starts:** fast taps before the message.
 
 ## Known limitations
 
@@ -92,7 +81,7 @@ The following behaviour is covered by `webapp/test/decode.test.ts`:
   - With gaps varying more than ±20%, 79–84% of messages have every letter right, against 97% below that.
   - Straight-key operators score 82–85%, against 96–100% for iambic keying.
   - Very short gaps between two dits (key bounce) bring it to 75–82%.
-- **A visible correction:** when the start was misread, the wrong text stays on screen until enough of the message has been keyed. In `eee de k1abc`, `sot` was shown from 1.6 s to 3.7 s before being replaced.
+- **A misread start is not corrected:** letters shown on weak evidence early in a message stay, and the rest of the message can be read at the wrong speed. Fast taps before `cq de k1abc` turn it into `h tttt tttt tie k1abc`; this case is kept as a todo test in `webapp/test/decode.test.ts`.
 - **Sudden speed increases:** a few letters around the change may be wrong.
 - **Insufficient timing information:** a lone press is classified using the 100 ms prior, so a 100 ms press is `e` and a 300 ms press is `t`.
 - **Not a goal:** long runs of `e` and `t` that aren't real phrases.
