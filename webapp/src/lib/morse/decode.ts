@@ -1,6 +1,7 @@
 import type { Dialect } from '$lib/utils/dialects';
 
 import { annotate, type Segment } from './abbreviations';
+import { compose } from './hangul';
 
 const DASH = '–';
 
@@ -81,15 +82,15 @@ export class FixedWpmDecoder extends Decoder {
   }
 }
 
-export function render({ letters, pending }: Decoder, readable: boolean): string {
+export function render({ letters, pending }: Decoder, readable: boolean, done = false): string {
   const out = readable
-    ? letters.map((letter) => letter.char).join('') + (pending && ` ${pending}`)
+    ? compose(letters.map((letter) => letter.char).join(''), done) + (pending && ` ${pending}`)
     : [...letters.map((letter) => letter.code), pending].filter(Boolean).join(' ');
   return out.replaceAll('-', DASH);
 }
 
 export function highlight({ letters, pending }: Decoder, done: boolean): Segment[] {
-  const segments = annotate(letters.map((letter) => letter.char).join(''), done && !pending);
+  const segments = annotate(compose(letters.map((letter) => letter.char).join(''), done && !pending), done && !pending);
   if (pending) segments.push({ text: ` ${pending}` });
   return segments.map((segment) => ({ ...segment, text: segment.text.replaceAll('-', DASH) }));
 }

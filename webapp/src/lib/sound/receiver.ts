@@ -78,7 +78,7 @@ export function playMessage(
     const next = i < buffer.length ? t + buffer[i] : decoder.nextDeadline();
     morse.innerText = render(decoder, false);
     if (message.prosigns) text.replaceChildren(...highlight(decoder, next === null).map(toNode));
-    else text.innerText = render(decoder, true);
+    else text.innerText = render(decoder, true, next === null);
 
     if (next === null) {
       stop();
