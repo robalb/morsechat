@@ -2,7 +2,7 @@
  *  https://morsecode.world/international/morse.html
  **/
 
-const base = {
+const latin = {
 	".-": "a",
 	"-...": "b",
 	"-.-.": "c",
@@ -29,6 +29,9 @@ const base = {
 	"-..-": "x",
 	"-.--": "y",
 	"--..": "z",
+};
+
+const symbols = {
 	".-.-.-": ".",
 	"--..--": ",",
 	"..--..": "?",
@@ -58,6 +61,8 @@ const base = {
 	"..-..-": "$",
 	".-...":"&"
 };
+
+const base = { ...latin, ...symbols };
 
 const international = {
 	name: "international",
@@ -248,6 +253,72 @@ const wabun={
 		},
 };
 
+const greek = {
+	name: "greek",
+	short_name: "GR",
+	table: {
+		".-": "α",
+		"-...": "β",
+		"--.": "γ",
+		"-..": "δ",
+		".": "ε",
+		"--..": "ζ",
+		"....": "η",
+		"-.-.": "θ",
+		"..": "ι",
+		"-.-": "κ",
+		".-..": "λ",
+		"--": "μ",
+		"-.": "ν",
+		"-..-": "ξ",
+		"---": "ο",
+		".--.": "π",
+		".-.": "ρ",
+		"...": "σ",
+		"-": "τ",
+		"-.--": "υ",
+		"..-.": "φ",
+		"----": "χ",
+		"--.-": "ψ",
+		".--": "ω",
+		...symbols,
+	},
+};
+
+const korean = {
+	name: "korean",
+	short_name: "KR",
+	table: {
+		".-..": "ㄱ",
+		"..-.": "ㄴ",
+		"-...": "ㄷ",
+		"...-": "ㄹ",
+		"--": "ㅁ",
+		".--": "ㅂ",
+		"--.": "ㅅ",
+		"-.-": "ㅇ",
+		".--.": "ㅈ",
+		"-.-.": "ㅊ",
+		"-..-": "ㅋ",
+		"--..": "ㅌ",
+		"---": "ㅍ",
+		".---": "ㅎ",
+		".": "ㅏ",
+		"..": "ㅑ",
+		"-": "ㅓ",
+		"...": "ㅕ",
+		".-": "ㅗ",
+		"-.": "ㅛ",
+		"....": "ㅜ",
+		".-.": "ㅠ",
+		"-..": "ㅡ",
+		"..-": "ㅣ",
+		"--.-": "ㅐ",
+		"-.--": "ㅔ",
+		...symbols,
+	},
+};
+
 export interface Dialect {
 	name: string;
 	short_name: string;
@@ -260,6 +331,8 @@ export const dialects: Record<string, Dialect> = {
 	russian,
 	wabun,
 	extended,
+	greek,
+	korean,
 };
 
 export default function getDialect(dialect: string): Dialect {
