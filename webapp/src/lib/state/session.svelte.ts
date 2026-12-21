@@ -30,8 +30,8 @@ const initialSettings: Settings = {
   submit_delay: 12,
   keybinds: {
     straight: ['space', 'c'],
-    yambic_left: ['lctrl', 'z'],
-    yambic_right: ['rctrl', 'x'],
+    yambic_left: ['lctrl', 'z', '['],
+    yambic_right: ['rctrl', 'x', ']'],
     transmit: ['w'],
     cancel_message: ['p'],
   },
