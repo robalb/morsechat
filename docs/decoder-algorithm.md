@@ -1,7 +1,7 @@
 This is an overview of the Morse code decoder algorithm used for both keyed messages and received messages. The algorithm is defined in `webapp/src/lib/morse/beam.ts`.
 Note that this project also contains a fixed-speed decoder in `webapp/src/lib/morse/decode.ts`. The fixed speed decoder is not being used, and simply acts as baseline reference for decoder implementations.
 The backend decodes sent messages with a Go port of the same algorithm, in `backend/internal/morse/beam.go`. Running `npm run compare-go` in `webapp` replays the test corpus through both implementations and fails if any decoder state differs.
-The backend's text is what the bad language filter checks, so it must match what receivers see. The backend decodes with the sender's dialect when it is european extended, and with international otherwise; it reads the extended letters as the plain letters they look like (`ü` as `u`), so the filter sees them.
+The backend's text is what the bad language filter checks, so it must match what receivers see. The backend decodes with the sender's dialect when it is european extended or greek, and with international otherwise; it reads their letters as the latin letters they look like (`ü` as `u`, `ρ` as `p`), so the filter sees them.
 
 The Decoder algorythm is Machine-generated, and could be summarized as a mix of a classical Bayesian Beam Search Decoder, and a Student descent decoder (the student here is an LLM tirelessly tweaking parameters.)
 If you are a human, And you want to gain some understanding of this, I recomment the following write up for a similar algorithm: https://101-things.readthedocs.io/en/latest/ham_fist.html

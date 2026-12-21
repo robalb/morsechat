@@ -96,6 +96,26 @@ var extendedCodeMap = func() map[string]string {
 	return table
 }()
 
+var greekCodeMap = func() map[string]string {
+	table := maps.Clone(morseCodeMap)
+	delete(table, ".---")
+	delete(table, "..-")
+	delete(table, "...-")
+	maps.Copy(table, map[string]string{
+		"--.":  "y", // γ
+		"....": "n", // η
+		"-.-.": "o", // θ
+		"--":   "u", // μ
+		".--.": "n", // π
+		".-.":  "p", // ρ
+		"...":  "o", // σ
+		"-.--": "u", // υ
+		"..-.": "o", // φ
+		"----": "x", // χ
+	})
+	return table
+}()
+
 // Measure checks the timings of a message, and returns how long it lasts
 // and how many of its timings fit in the max duration of a message
 func Measure(keyTimes []int) (timeLength int, end int, malformed bool) {

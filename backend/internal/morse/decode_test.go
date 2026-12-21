@@ -53,6 +53,12 @@ func TestTranslate(t *testing.T) {
 			keyTimes: []int{300, 300, 300, 100, 300, 100, 300, 100, 100, 300, 100, 100, 300, 100, 100, 100, 100, 300, 300, 100, 300, 300, 100, 100, 300, 300, 300, 100, 100, 100, 300, 100, 100, 300, 300, 100, 300, 100, 300},
 			expected: "tolmaco",
 		},
+		{
+			name:     "Greek letters read as the latin letters they look like",
+			dialect:  "greek",
+			keyTimes: []int{100, 100, 300, 100, 100, 300, 300, 100, 300, 100, 300, 300, 100, 100, 100, 100, 100, 100, 100, 300, 300, 100, 300, 100, 100},
+			expected: "pony",
+		},
 	}
 
 	for _, test := range tests {

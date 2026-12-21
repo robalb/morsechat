@@ -65,8 +65,11 @@ type Decoder struct {
 
 func NewDecoder(dialect string) *Decoder {
 	table := morseCodeMap
-	if dialect == "extended" {
+	switch dialect {
+	case "extended":
 		table = extendedCodeMap
+	case "greek":
+		table = greekCodeMap
 	}
 	d := &Decoder{table: table, prefixes: map[string]bool{}, beam: []*reading{{}}}
 	for code := range table {

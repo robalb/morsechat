@@ -44,15 +44,15 @@ const replay = (timings: number[], ticks: boolean, dialect: string) => {
 };
 
 const runs = messages.flatMap((timings, message) =>
-  ['international', 'extended'].flatMap((dialect) => [
+  ['international', 'extended', 'greek'].flatMap((dialect) => [
     { message, dialect, schedule: 'sender', timings, ...replay(timings, true, dialect) },
     { message, dialect, schedule: 'receiver', timings, ...replay(truncate(timings), false, dialect) },
   ])
 );
 
-// Go reads the extended letters as plain letters (ü is u), so for that dialect only the codes are compared.
+// Go reads the extended and greek letters as the latin letters they look like (ü is u, ρ is p), so for those only the codes are compared.
 const shown = (dialect: string, [codes, chars, ...rest]: State) =>
-  JSON.stringify(dialect === 'extended' ? [codes, ...rest] : [codes, chars, ...rest]);
+  JSON.stringify(dialect !== 'international' ? [codes, ...rest] : [codes, chars, ...rest]);
 
 const go = spawnSync('go', ['run', './cmd/morsereplay'], {
   cwd: new URL('../../../backend', import.meta.url).pathname,
