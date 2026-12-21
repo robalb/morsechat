@@ -23,6 +23,7 @@ type Settings struct {
 	LeftIsDot        bool     `json:"left_is_dot"`
 	ExplainProsigns  *bool    `json:"explain_prosigns,omitempty"`
 	TransmitProsigns bool     `json:"transmit_prosigns"`
+	Uppercase        bool     `json:"uppercase"`
 	Keybinds         Keybinds `json:"keybinds" validate:"required"`
 }
 

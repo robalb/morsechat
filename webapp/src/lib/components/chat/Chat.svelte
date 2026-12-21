@@ -146,6 +146,7 @@
       class="chatContent"
       class:showText={user.settings.show_readable}
       class:explain={user.settings.explain_prosigns}
+      class:upper={user.settings.uppercase}
     ></div>
   {/if}
 </div>
@@ -244,6 +245,9 @@
   .chatContent :global(p > span:nth-child(3)) {
     display: none;
     color: white;
+    text-transform: lowercase;
+  }
+  .chatContent.upper :global(p > span:nth-child(3)) {
     text-transform: uppercase;
   }
   .chatContent.showText :global(p > span:nth-child(2)) {

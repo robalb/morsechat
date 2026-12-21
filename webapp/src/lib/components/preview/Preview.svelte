@@ -12,7 +12,7 @@
 <div class="preview {className}">
   <div class="progress" style="width: {keyer.progress}%"></div>
   <div class="text">
-    <p data-harness="preview-text" class:explain={user.settings.explain_prosigns}>{#each keyer.text as { text, abbreviation }, i (i)}{#if abbreviation && user.settings.transmit_prosigns}<span class="abbr" class:overline={abbreviation.overline} style:--tone={shade(abbreviation)} tabindex="0" role="button" data-word={abbreviation.word} data-meaning={describe(abbreviation)}>{label(text, abbreviation)}</span>{:else}{text}{/if}{/each}</p>
+    <p data-harness="preview-text" class:explain={user.settings.explain_prosigns} class:upper={user.settings.uppercase}>{#each keyer.text as { text, abbreviation }, i (i)}{#if abbreviation && user.settings.transmit_prosigns}<span class="abbr" class:overline={abbreviation.overline} style:--tone={shade(abbreviation)} tabindex="0" role="button" data-word={abbreviation.word} data-meaning={describe(abbreviation)}>{label(text, abbreviation)}</span>{:else}{text}{/if}{/each}</p>
     <IconButton
       aria-label="cancel message"
       onclick={() => keyer.clear()}
@@ -42,6 +42,9 @@
   .preview .text p {
     flex: 1;
     min-width: 0;
+    text-transform: lowercase;
+  }
+  .preview .text p.upper {
     text-transform: uppercase;
   }
 </style>

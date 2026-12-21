@@ -2,6 +2,7 @@
   import FormField from '@smui/form-field';
   import Radio from '@smui/radio';
   import Slider from '@smui/slider';
+  import Switch from '@smui/switch';
 
   import type { KeyMode } from '$lib/api/types';
   import { user } from '$lib/state/session.svelte';
@@ -60,6 +61,11 @@
       <Radio bind:group={user.settings.left_is_dot} value={false} />
       {#snippet label()}right is dit{/snippet}
     </FormField>
+  </div>
+
+  <div class="control-row" style="margin-top: 1rem">
+    <p>uppercase letters</p>
+    <Switch bind:checked={user.settings.uppercase} color="secondary" icons={false} />
   </div>
 </div>
 

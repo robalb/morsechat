@@ -50,6 +50,7 @@ export interface Settings {
   left_is_dot: boolean;
   explain_prosigns: boolean;
   transmit_prosigns: boolean;
+  uppercase: boolean;
   /** 5-50 */
   submit_delay: number;
   keybinds: Keybinds;

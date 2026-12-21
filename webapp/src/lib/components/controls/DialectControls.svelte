@@ -1,6 +1,8 @@
 <script lang="ts">
   import Select, { Option } from '@smui/select';
+  import Switch from '@smui/switch';
 
+  import { glossary } from '$lib/components/glossary/Glossary.svelte';
   import { user } from '$lib/state/session.svelte';
   import { dialects } from '$lib/utils/dialects';
   import './controls.css';
@@ -13,9 +15,16 @@
    * fixed element's `width: 100%` — which is what SMUI asks mdc for — resolves
    * against the viewport rather than against the select. */
   let selectWidth = $state(0);
+
+  function list() {
+    glossary.word = '';
+    glossary.open = true;
+  }
 </script>
 
 <div class="controls dialects {className}">
+  <h2>Morse dialect</h2>
+
   <!-- MUI's <Select /> defaults to the outlined variant, SMUI's to standard,
        which is why this had a bare underline instead of a box.
        menu$fixed: mdc renders the menu inside .mdc-dialog__content, whose
@@ -38,6 +47,14 @@
       {/each}
     </Select>
   </div>
+
+  <div class="switches">
+    <p>highlight prosigns</p>
+    <Switch bind:checked={user.settings.explain_prosigns} color="secondary" icons={false} />
+    <p>transmit prosigns</p>
+    <Switch bind:checked={user.settings.transmit_prosigns} color="secondary" icons={false} />
+  </div>
+  <p><button class="link" type="button" onclick={list}>learn more</button></p>
 </div>
 
 <style>
@@ -52,5 +69,28 @@
      selector, which ties on specificity. */
   .dialects :global(.mdc-select.dialect-select .mdc-select__selected-text) {
     color: var(--gray-105);
+  }
+  .switches {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    margin: 1.5rem 0;
+  }
+  .switches p {
+    margin: 0;
+  }
+  .link {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--gray-105);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .link:hover {
+    text-decoration: none;
   }
 </style>
