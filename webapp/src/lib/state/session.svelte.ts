@@ -25,7 +25,7 @@ const initialSettings: Settings = {
   show_readable: true,
   left_is_dot: true,
   explain_prosigns: true,
-  transmit_prosigns: false,
+  transmit_prosigns: true,
   uppercase: false,
   submit_delay: 12,
   keybinds: {
@@ -109,6 +109,7 @@ function applyAuthResponse(res: AuthResponse) {
       ...res.settings,
       dialect: Object.hasOwn(dialects, res.settings.dialect) ? res.settings.dialect : 'international',
       explain_prosigns: res.settings.explain_prosigns ?? true,
+      transmit_prosigns: res.settings.transmit_prosigns ?? true,
       uppercase: res.settings.uppercase ?? false,
       key_mode: normalizeKeyMode(res.settings.key_mode),
       keybinds: normalizeKeybinds(res.settings.keybinds),

@@ -237,6 +237,9 @@
     margin-right: 1rem;
     color: var(--blue-2);
   }
+  .chatContent :global(p[data-signature] > span:nth-child(1):hover) {
+    text-decoration: underline 1px white;
+  }
 
   .chatContent :global(p > span:nth-child(2)) {
     display: inline;
