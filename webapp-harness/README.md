@@ -79,6 +79,41 @@ The backend refuses a new anonymous user's first message for about 5 seconds,
 and lets them send one message per 10 seconds (20 above 30 wpm), so a run waits
 that out. Five users per IP can be connected at once: close stray browsers.
 
+## Sidetone timing: `sidetone.js`
+
+```sh
+node sidetone.js                         # harness keys "paris paris paris", iambic-b, 25 wpm
+node sidetone.js --cpu 4                 # the same with the page's CPU slowed 4x
+node sidetone.js --device                # on the Android device adb sees (harness keys by touch)
+node sidetone.js --device --watch 60     # key by hand on the device for 60s, then report
+```
+
+The harness cannot hear the speaker, so it measures what the page renders:
+how late each keyer timer fired, and every tone and gap of the sidetone, cut
+from the rendered audio to the sample by a worklet on the tone's envelope,
+against the length the keyer recorded for it. Delays after rendering, in the
+device's audio output, only show up as jumps of the output clock
+(`getOutputTimestamp`).
+
+```
+sidetone — keyboard / yambic_b, 25 wpm (dot 48ms), desktop chrome
+  timers    109 keyer timers fired: median 1.1ms, p90 3.7ms, max 16ms late; 2 over 10ms
+  sidetone  83 tones and gaps as rendered, off by: median 0.0ms, p90 0.0ms, max 1.8ms
+  output    latency 72ms (base 12ms), 1 jumps of the output clock (4.4ms)
+```
+
+A gap that was not rendered at all (its two tones sounded as one) and a tone
+the keyer never recorded are listed as `merged` and `extra`.
+
+`--device` needs USB debugging on and Chrome open on the device. It forwards
+Chrome's devtools port and `adb reverse`s the dev server and backend ports, so
+the device opens the app as `localhost` (an origin the backend accepts).
+
+Desktop Chrome holds timers back for ~100ms after an emulated touchstart, which
+delays the keyer's timers after every touch press. So desktop runs key with the
+keyboard by default, and `type.js --input touch` in iambic modes fails from
+about 15 wpm, before and after the sidetone change alike.
+
 ## Reading the output
 
 ```

@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+
 import puppeteer from 'puppeteer';
 
 export const PREVIEW = '[data-harness="preview-text"]';
@@ -16,16 +18,34 @@ export function launch({ headful = false } = {}) {
   });
 }
 
-export async function openApp(browser, { url, channel, touch = false, settings = {} }) {
-  const context = await browser.createBrowserContext();
-  const page = await context.newPage();
+/**
+ * Connects to Chrome on the Android device adb sees, which then reaches the
+ * dev server and backend on this machine as localhost (origins the backend
+ * accepts).
+ */
+export function connectDevice(url) {
+  const port = new URL(url).port || '80';
+  for (const args of [
+    ['forward', 'tcp:9222', 'localabstract:chrome_devtools_remote'],
+    ['reverse', `tcp:${port}`, `tcp:${port}`],
+    ['reverse', 'tcp:8080', 'tcp:8080'],
+  ]) {
+    execFileSync('adb', args);
+  }
+  return puppeteer.connect({ browserURL: 'http://127.0.0.1:9222', defaultViewport: null });
+}
+
+export async function openApp(browser, { url, channel, touch = false, settings = {}, device = false, init }) {
+  const context = device ? null : await browser.createBrowserContext();
+  const page = await (context ?? browser).newPage();
+  if (init) await page.evaluateOnNewDocument(init);
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
 
-  await page.setViewport(touch ? PHONE : DESKTOP);
+  if (!device) await page.setViewport(touch ? PHONE : DESKTOP);
   await page.goto(`${url.replace(/\/$/, '')}/?channel=${encodeURIComponent(channel)}`, {
     waitUntil: 'load',
   });
@@ -56,7 +76,8 @@ export async function openApp(browser, { url, channel, touch = false, settings =
       JSON.stringify({ callsign: user.callsign, channel: chat.channel, settings: user.settings })
     );
   });
-  return { page, context, errors, connectedAt, ...info };
+  const close = () => (context ? context.close() : page.close());
+  return { page, context, close, errors, connectedAt, ...info };
 }
 
 export function dialectTable(page, name) {

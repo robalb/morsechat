@@ -21,7 +21,12 @@ class Keyer {
   keyDown = $state(false);
   progress = $state(0);
   empty = $state(true);
-  tone: { on: () => void; off: () => void } | null = null;
+  tone: {
+    sync: () => void;
+    on: (at?: number) => void;
+    off: (at?: number) => void;
+    cancel: (at: number) => boolean;
+  } | null = null;
 
   #morse = $state('');
   #readable = $state<Segment[]>([]);
@@ -34,6 +39,10 @@ class Keyer {
   #memory: Record<Paddle, boolean> = { dot: false, dash: false };
   /** the element being sent, tone and space, or null when the keyer is idle */
   #sending: Paddle | null = null;
+  /** when the paddles are read for the next element: the end of the space */
+  #decision = 0;
+  /** the next element, as the paddles stand; its tone is already scheduled */
+  #planned: Paddle | null = null;
   #iambicTimer: Timer;
   #deadlineTimer: Timer;
   #releaseTimer: Timer;
@@ -55,6 +64,7 @@ class Keyer {
       this.#memory[paddle] = true;
     }
     if (this.#iambicTimer === undefined) this.#iambic();
+    else this.#plan(t);
   }
 
   release(isLeft = true, t = now()) {
@@ -63,16 +73,19 @@ class Keyer {
       return;
     }
     this.#paddles[this.#paddle(isLeft)] = false;
+    this.#plan(t);
   }
 
   releaseAll() {
     this.#paddles = { dot: false, dash: false };
     this.#memory = { dot: false, dash: false };
     this.#sending = null;
+    this.#planned = null;
     this.#lastElement = null;
     clearTimeout(this.#iambicTimer);
     this.#iambicTimer = undefined;
     this.#up();
+    this.tone?.off();
   }
 
   #paddle(isLeft: boolean): Paddle {
@@ -89,8 +102,34 @@ class Keyer {
     return null;
   }
 
-  #iambic(start = now()) {
-    const element = this.#nextElement();
+  #length(element: Paddle) {
+    const dot = dotLength(user.settings.wpm);
+    return element === 'dot' ? dot : 3 * dot;
+  }
+
+  /**
+   * Schedules the tone of the element the paddles now ask for next, in place
+   * of the one scheduled before, so it sounds on time even if the timer that
+   * starts it runs late. A paddle change made after the decision point, whose
+   * event only arrived late, is left for the element after; so is one that
+   * comes after the planned tone started sounding, which is then sent.
+   */
+  #plan(t = this.#decision) {
+    if (!this.#sending || t > this.#decision) return;
+    const next = this.#nextElement();
+    if (next === this.#planned) return;
+    if (this.#planned && this.tone?.cancel(this.#decision) === false) return;
+    this.#planned = next;
+    if (next) {
+      this.tone?.on(this.#decision);
+      this.tone?.off(this.#decision + this.#length(next));
+    }
+  }
+
+  #iambic(start?: number) {
+    const scheduled = this.#planned;
+    const element = scheduled ?? this.#nextElement();
+    this.#planned = null;
     this.#lastElement = element;
     this.#sending = element;
     if (!element) {
@@ -103,17 +142,24 @@ class Keyer {
     // element when both paddles are released during a squeeze.
     const other: Paddle = element === 'dot' ? 'dash' : 'dot';
     if (user.settings.key_mode === 'yambic_b' && this.#paddles[other]) this.#memory[other] = true;
-    const dot = dotLength(user.settings.wpm);
-    const length = element === 'dot' ? dot : 3 * dot;
-    const end = start + length;
-    this.#down(start);
+    const t = start ?? now();
+    const end = t + this.#length(element);
+    const decision = end + dotLength(user.settings.wpm);
+    if (start === undefined) this.tone?.sync();
+    if (!scheduled) {
+      this.tone?.on(t);
+      this.tone?.off(end);
+    }
+    this.#down(t, false);
+    this.#decision = decision;
+    this.#plan();
     this.#iambicTimer = setTimeout(() => {
-      this.#up(end);
-      this.#iambicTimer = setTimeout(() => this.#iambic(end + dot), end + dot - performance.now());
+      this.#up(end, false);
+      this.#iambicTimer = setTimeout(() => this.#iambic(decision), decision - performance.now());
     }, end - performance.now());
   }
 
-  #down(t = now()) {
+  #down(t = now(), sound = true) {
     if (this.keyDown) return;
     if (this.empty) this.reset();
 
@@ -121,14 +167,14 @@ class Keyer {
     this.keyDown = true;
     this.decoder.down(this.#clock);
     this.#cancelSubmit();
-    this.tone?.on();
+    if (sound) this.tone?.on();
 
     clearTimeout(this.#releaseTimer);
     this.#releaseTimer = setTimeout(() => this.#up(this.#clock + MAX_PRESS), MAX_PRESS);
     this.#update();
   }
 
-  #up(t = now()) {
+  #up(t = now(), sound = true) {
     if (!this.keyDown) return;
 
     const shouldAnnounce = this.decoder.timings.length === TYPING_GUARD * 2;
@@ -137,7 +183,7 @@ class Keyer {
     this.decoder.up(this.#clock);
 
     clearTimeout(this.#releaseTimer);
-    this.tone?.off();
+    if (sound) this.tone?.off();
 
     if (shouldAnnounce && !isTrainingChannel()) getSocket()?.sendTyping(true);
 

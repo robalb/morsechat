@@ -1,6 +1,7 @@
 const BASE_GAIN = 0.0000001;
 const ENVELOPE_HZ = 150;
 const IDLE_SUSPEND = 30000;
+const MIN_LEAD = 0.01;
 
 export const DEFAULT_FREQUENCY = 400;
 
@@ -39,6 +40,7 @@ export class Tone {
   #envelope: ConstantSourceNode | null = null;
   #gain: GainNode | null = null;
   #playing = false;
+  #origin = { audio: 0, performance: 0 };
 
   /**
    * @param frequency - the note, in hz
@@ -64,21 +66,64 @@ export class Tone {
   }
 
   /**
-   * Sounds the tone, building its nodes on the first call and resuming the
-   * shared AudioContext.
+   * Sets the origin that times given to `on`, `off` and `cancel` are measured
+   * from: now sounds one audio callback from now, so that a step can still be
+   * scheduled or cancelled up to its own time, before the audio thread renders
+   * it. Steps keep their exact spacing however late the timers that schedule
+   * them run. The origin is kept while the audio clock still runs that far
+   * ahead, so the steps of consecutive calls keep their spacing too.
    */
-  on() {
+  sync() {
     resumeAudio();
     this.#build();
-    this.#playing = true;
-    this.#apply(this.#level());
+    const ctx = audioContext();
+    const lead = Math.max(ctx.baseLatency || 0, MIN_LEAD);
+    const ahead = this.#time(performance.now()) - ctx.currentTime;
+    if (ahead < 0 || ahead > 2 * lead) {
+      this.#origin = { audio: ctx.currentTime + lead, performance: performance.now() };
+    }
   }
 
-  /** Silences the tone, leaving its nodes in place for the next `on()`. */
-  off() {
+  /**
+   * Sounds the tone, building its nodes on the first call and resuming the
+   * shared AudioContext. Without `at` it sounds now; with it, at that
+   * performance.now() time, on the audio clock (see `sync`).
+   */
+  on(at?: number) {
+    resumeAudio();
+    this.#build();
+    if (at === undefined) {
+      this.#playing = true;
+      this.#now(this.#level());
+    } else {
+      this.#playing = false;
+      this.#envelope?.offset.setValueAtTime(this.#level(), this.#time(at));
+    }
+  }
+
+  /**
+   * Silences the tone, leaving its nodes in place for the next `on()`: now,
+   * or at the performance.now() time `at`, on the audio clock.
+   */
+  off(at?: number) {
     if (!this.#gain) return;
     this.#playing = false;
-    this.#apply(BASE_GAIN);
+    if (at === undefined) this.#now(BASE_GAIN);
+    else this.#envelope?.offset.setValueAtTime(BASE_GAIN, this.#time(at));
+  }
+
+  /**
+   * Drops what was scheduled from `at` on, unless the audio thread has already
+   * rendered `at`.
+   *
+   * @returns false when it was too late: a tone scheduled at `at` has started
+   */
+  cancel(at: number): boolean {
+    if (!this.#envelope) return true;
+    const time = this.#time(at);
+    if (time < audioContext().currentTime) return false;
+    this.#envelope.offset.cancelScheduledValues(time);
+    return true;
   }
 
   /** Stops the oscillator and takes the nodes out of the audio graph for good. */
@@ -110,6 +155,18 @@ export class Tone {
     if (this.#envelope) this.#envelope.offset.value = level;
   }
 
+  /** Steps the envelope now, dropping anything scheduled. */
+  #now(level: number) {
+    if (!this.#envelope) return;
+    this.#envelope.offset.cancelScheduledValues(audioContext().currentTime);
+    this.#apply(level);
+  }
+
+  /** The audio clock time of a performance.now() time, from the last `sync`. */
+  #time(at: number): number {
+    return this.#origin.audio + (at - this.#origin.performance) / 1000;
+  }
+
   /** Builds the oscillator and gain nodes and starts them, once per tone. */
   #build() {
     if (this.#gain) return;
@@ -117,9 +174,10 @@ export class Tone {
     const oscillator = ctx.createOscillator();
     oscillator.frequency.value = this.#frequency;
     oscillator.type = 'sine';
-    // The envelope is shaped on the audio thread rather than scheduled on
-    // currentTime: Firefox's currentTime can lag the rendering by a few ms on a
-    // busy page, and a ramp that starts in the past is skipped, which clicks.
+    // The envelope only steps, and a low-pass on the audio thread shapes the
+    // ramps rather than scheduled ramps: Firefox's currentTime can lag the
+    // rendering by a few ms on a busy page, and a ramp that starts in the past
+    // is skipped, which clicks. A step in the past just applies at once.
     const envelope = ctx.createConstantSource();
     envelope.offset.value = BASE_GAIN;
     const smooth = ctx.createBiquadFilter();
