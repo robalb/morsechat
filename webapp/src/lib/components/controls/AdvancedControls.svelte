@@ -15,7 +15,7 @@
 	  'Straight mode is the simplest form of Morse code keying, where each press and release of the key directly controls the transmission of a tone.',
     yambic:
 	  'Iambic A mode uses two keys (called paddles), one for dots and one for dashes. Holding both paddles automatically alternates between dots and dashes. '+
-      'The speed at which the paddles repeat can be set with the WPM (words per minute) slider.',
+      'The speed at which the paddles repeat can be set with the iambic keyer WPM (words per minute) slider.',
     yambic_b:
 	  'Iambic B mode is similar to Iambic A. It also uses two paddles and automatically alternates between dots and dashes when both are held. '+
 	  'However, releasing both paddles after a squeeze automatically sends an additional opposite element.',

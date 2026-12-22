@@ -9,14 +9,17 @@
   let {
     class: className = '',
     settingsButton,
-  }: { class?: string; settingsButton?: Snippet } = $props();
+    showWpm = true,
+  }: { class?: string; settingsButton?: Snippet; showWpm?: boolean } = $props();
 </script>
 
 <div class="controls {className}">
   <h2>Controls</h2>
 
-  <p>wpm</p>
-  <Slider bind:value={user.settings.wpm} min={5} max={50} discrete />
+  {#if showWpm}
+    <p>iambic keyer wpm</p>
+    <Slider bind:value={user.settings.wpm} min={5} max={50} discrete />
+  {/if}
 
   <p>receiver volume</p>
   <Slider bind:value={user.settings.volume_receiver} min={0} max={100} discrete />

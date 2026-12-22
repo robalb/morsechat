@@ -129,7 +129,11 @@
             <Label>Advanced</Label>
           </Button>
         {/snippet}
-        <SideControls class="grid-side-sidecontrols" {settingsButton} />
+        <SideControls
+          class="grid-side-sidecontrols"
+          {settingsButton}
+          showWpm={user.settings.key_mode !== 'straight'}
+        />
       </div>
     {/if}
 

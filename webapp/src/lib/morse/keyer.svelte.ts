@@ -9,6 +9,7 @@ import { isIambic, matchAction } from './keybinds';
 
 const TYPING_GUARD = 3;
 const MAX_PRESS = 1500;
+const MAX_ELEMENTS = 8;
 const SUBMIT_IDLE = 600;
 
 const now = () => Math.round(performance.now());
@@ -43,6 +44,7 @@ class Keyer {
   #decision = 0;
   /** the next element, as the paddles stand; its tone is already scheduled */
   #planned: Paddle | null = null;
+  #run = 0;
   #iambicTimer: Timer;
   #deadlineTimer: Timer;
   #releaseTimer: Timer;
@@ -60,6 +62,7 @@ class Keyer {
     }
     const paddle = this.#paddle(isLeft);
     this.#paddles[paddle] = true;
+    this.#run = this.#sending ? 1 : 0;
     if (user.settings.key_mode === 'yambic_b' && this.#sending && this.#sending !== paddle) {
       this.#memory[paddle] = true;
     }
@@ -93,6 +96,7 @@ class Keyer {
   }
 
   #nextElement(): Paddle | null {
+    if (this.#run >= MAX_ELEMENTS) return null;
     // a remembered paddle counts the same as a held one (iambic B only)
     const dot = this.#paddles.dot || this.#memory.dot;
     const dash = this.#paddles.dash || this.#memory.dash;
@@ -133,9 +137,11 @@ class Keyer {
     this.#lastElement = element;
     this.#sending = element;
     if (!element) {
+      this.#memory = { dot: false, dash: false };
       this.#iambicTimer = undefined;
       return;
     }
+    this.#run++;
     this.#memory[element] = false;
     // iambic B: a paddle that is already held when the other element starts
     // counts as pressed during it. This is what sends one more alternating
